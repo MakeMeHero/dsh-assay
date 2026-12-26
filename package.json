@@ -1,0 +1,57 @@
+{
+  "name": "assay-dsh-plugin",
+  "version": "0.1.0",
+  "description": "Assay (符验) completion gate and workbench plugin for DeepSeek Harness",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "client.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "assay",
+    "verification",
+    "agent"
+  ],
+  "engines": {
+    "node": ">=22.16.0",
+    "dsh": ">=0.3.0-0 <0.4.0-0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MakeMeHero/dsh-assay.git"
+  },
+  "homepage": "https://github.com/MakeMeHero/dsh-assay#readme",
+  "bugs": {
+    "url": "https://github.com/MakeMeHero/dsh-assay/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  }
+}
