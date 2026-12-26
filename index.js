@@ -1,9 +1,344 @@
-// packages/adapters/deepseek-harness/src/index.ts
-import { spawn } from "node:child_process";
+// ../adapters/deepseek-harness/src/index.ts
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2, renameSync, statSync as statSync2, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import path2 from "node:path";
+
+// ../adapters/runtime/src/index.ts
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+var HOST_PROTOCOL_VERSION = "1.0";
+var HOST_PROTOCOL_MAJOR = HOST_PROTOCOL_VERSION.split(".")[0];
+var ASSAY_CLI_PACKAGE_NAME = "@makemehero008/assay";
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function defaultReadText(file) {
+  return readFileSync(file, "utf8");
+}
+function isJsEntry(file) {
+  return /\.(?:js|mjs|cjs)$/i.test(file);
+}
+function readProjectCliConfig(options) {
+  if (options.projectConfig !== void 0) return options.projectConfig;
+  const file = options.configFile ?? (options.projectRoot && options.hostId ? path.join(options.projectRoot, ".assay", `${options.hostId}.json`) : null);
+  if (!file) return null;
+  try {
+    const parsed = JSON.parse((options.readText ?? defaultReadText)(file));
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+function resolveFromProjectConfig(config) {
+  if (config === null) return null;
+  const rawCommand = config.assay_command;
+  if (rawCommand !== void 0 && rawCommand !== null) {
+    if (Array.isArray(rawCommand) && rawCommand.length > 0 && rawCommand.every((part) => typeof part === "string" && part.length > 0)) {
+      const parts = rawCommand.map(String);
+      return {
+        source: "project-config",
+        command: parts[0],
+        args: parts.slice(1),
+        detail: `project config assay_command (${parts.join(" ")})`
+      };
+    }
+  }
+  const rawCli = config.assay_cli;
+  if (typeof rawCli === "string" && rawCli.trim().length > 0) {
+    const cli = rawCli.trim();
+    if (isJsEntry(cli)) {
+      const node = typeof config.node === "string" && config.node.trim().length > 0 ? config.node.trim() : process.execPath;
+      return {
+        source: "project-config",
+        command: node,
+        args: [cli],
+        detail: `project config assay_cli (${cli})`
+      };
+    }
+    return {
+      source: "project-config",
+      command: cli,
+      args: [],
+      detail: `project config assay_cli (${cli})`
+    };
+  }
+  return null;
+}
+function bundledFromPackageDir(packageDir, exists, readText, cliPackageName) {
+  const manifestPath = path.join(packageDir, "package.json");
+  if (!exists(manifestPath)) return null;
+  try {
+    const manifest = JSON.parse(readText(manifestPath));
+    if (!isRecord(manifest)) return null;
+    const binField = manifest.bin;
+    let bin = null;
+    if (typeof binField === "string") bin = binField;
+    else if (isRecord(binField) && typeof binField.assay === "string") bin = binField.assay;
+    const entry = path.resolve(packageDir, bin ?? path.join("dist", "assay.js"));
+    if (!exists(entry)) return null;
+    const version = typeof manifest.version === "string" ? manifest.version : null;
+    return {
+      source: "bundled",
+      command: process.execPath,
+      args: [entry],
+      version,
+      detail: `${cliPackageName}@${version ?? "unknown"} (${entry})`
+    };
+  } catch {
+    return null;
+  }
+}
+function resolveBundled(options) {
+  const exists = options.exists ?? existsSync;
+  const readText = options.readText ?? defaultReadText;
+  const cliPackageName = options.cliPackageName ?? ASSAY_CLI_PACKAGE_NAME;
+  const explicit = options.bundledCliPath?.trim();
+  if (explicit) {
+    const resolved = path.resolve(explicit);
+    if (isJsEntry(resolved)) {
+      if (!exists(resolved)) return null;
+      return {
+        source: "bundled",
+        command: process.execPath,
+        args: [resolved],
+        version: null,
+        detail: `bundled CLI (${resolved})`
+      };
+    }
+    return bundledFromPackageDir(resolved, exists, readText, cliPackageName);
+  }
+  const adapterDir = options.adapterDir ?? path.dirname(fileURLToPath(import.meta.url));
+  try {
+    const requireFromAdapter = createRequire(path.join(path.resolve(adapterDir), "index.js"));
+    const manifestPath = requireFromAdapter.resolve(`${cliPackageName}/package.json`);
+    return bundledFromPackageDir(path.dirname(manifestPath), exists, readText, cliPackageName);
+  } catch {
+    return null;
+  }
+}
+function parseWindowsShimEntry(shimPath, readText) {
+  try {
+    const content = readText(shimPath);
+    const match = content.match(/"%~dp0\\([^"]+\.(?:js|mjs|cjs))"/i) ?? content.match(/%dp0%\\([^"\r\n]+\.(?:js|mjs|cjs))/i);
+    if (!match || !match[1]) return null;
+    return path.resolve(path.dirname(shimPath), match[1].replace(/\\/g, path.sep));
+  } catch {
+    return null;
+  }
+}
+function resolveFromPath(options) {
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const exists = options.exists ?? existsSync;
+  const readText = options.readText ?? defaultReadText;
+  const rawPath = env.PATH ?? env.Path ?? "";
+  if (rawPath.length === 0) return null;
+  const names = platform === "win32" ? ["assay.cmd", "assay.exe", "assay.bat", "assay"] : ["assay"];
+  for (const dir of rawPath.split(path.delimiter)) {
+    const trimmed = dir.trim().replace(/^"+|"+$/g, "");
+    if (trimmed.length === 0) continue;
+    for (const name2 of names) {
+      const candidate = path.join(trimmed, name2);
+      if (!exists(candidate)) continue;
+      if (platform === "win32" && /\.(?:cmd|bat)$/i.test(candidate)) {
+        const entry = parseWindowsShimEntry(candidate, readText);
+        if (entry && exists(entry)) {
+          return {
+            source: "path",
+            command: process.execPath,
+            args: [entry],
+            detail: `PATH shim ${candidate} -> ${entry}`
+          };
+        }
+      } else if (isJsEntry(candidate)) {
+        return {
+          source: "path",
+          command: process.execPath,
+          args: [candidate],
+          detail: `PATH ${candidate}`
+        };
+      }
+      return { source: "path", command: candidate, args: [], detail: `PATH ${candidate}` };
+    }
+  }
+  return null;
+}
+function resolveAssayCli(options = {}) {
+  return resolveFromProjectConfig(readProjectCliConfig(options)) ?? resolveBundled(options) ?? resolveFromPath(options);
+}
+function quoteWindowsArg(value) {
+  return /[\s"]/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
+}
+function runAssayCli(cli, args, options = {}) {
+  return new Promise((resolve) => {
+    const spawnImpl = options.spawnImpl ?? spawn;
+    const platform = options.platform ?? process.platform;
+    const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 12e4;
+    const maxOutputChars = options.maxOutputChars ?? 8e6;
+    const [bin, ...prefixArgs] = [cli.command, ...cli.args];
+    if (!bin) {
+      resolve({ code: null, stdout: "", stderr: "", error: "empty Assay command" });
+      return;
+    }
+    let child;
+    try {
+      const needsCmdShim = platform === "win32" && !/\.exe$/i.test(bin);
+      if (needsCmdShim) {
+        const line = [bin, ...prefixArgs, ...args].map(quoteWindowsArg).join(" ");
+        child = spawnImpl((options.env ?? process.env).ComSpec ?? "cmd.exe", ["/d", "/s", "/c", line], {
+          cwd: options.cwd,
+          env: options.env,
+          stdio: ["pipe", "pipe", "pipe"],
+          windowsHide: true
+        });
+      } else {
+        child = spawnImpl(bin, [...prefixArgs, ...args], {
+          cwd: options.cwd,
+          env: options.env,
+          stdio: ["pipe", "pipe", "pipe"],
+          windowsHide: true
+        });
+      }
+    } catch (error) {
+      resolve({ code: null, stdout: "", stderr: "", error: error instanceof Error ? error.message : String(error) });
+      return;
+    }
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    let timer;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== void 0) clearTimeout(timer);
+      resolve(result);
+    };
+    const kill = () => {
+      try {
+        child.kill();
+      } catch {
+      }
+    };
+    timer = setTimeout(() => {
+      kill();
+      finish({ code: null, stdout, stderr, error: `timeout after ${timeoutMs}ms`, timedOut: true });
+    }, timeoutMs);
+    child.stdout?.on("data", (chunk) => {
+      stdout += String(chunk);
+      if (stdout.length + stderr.length > maxOutputChars) {
+        kill();
+        finish({ code: null, stdout, stderr, error: "output limit exceeded" });
+      }
+    });
+    child.stderr?.on("data", (chunk) => {
+      stderr += String(chunk);
+      if (stdout.length + stderr.length > maxOutputChars) {
+        kill();
+        finish({ code: null, stdout, stderr, error: "output limit exceeded" });
+      }
+    });
+    child.once("error", (error) => {
+      finish({ code: null, stdout, stderr, error: error.message });
+    });
+    child.once("close", (code) => {
+      finish({ code, stdout, stderr });
+    });
+    try {
+      child.stdin?.end(options.inputText ?? void 0);
+    } catch {
+    }
+  });
+}
+function parseLastJsonLine(stdout) {
+  const lines = stdout.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    try {
+      return JSON.parse(lines[index]);
+    } catch {
+    }
+  }
+  return null;
+}
+function protocolVersionOf(payload) {
+  if (!isRecord(payload)) return null;
+  return typeof payload.protocol_version === "string" && payload.protocol_version.length > 0 ? payload.protocol_version : null;
+}
+function isProtocolCompatible(payload, expectedMajor = HOST_PROTOCOL_MAJOR) {
+  const version = protocolVersionOf(payload);
+  return version !== null && version.split(".")[0] === expectedMajor;
+}
+function parseJudgeOutput(content) {
+  const trimmed = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let parsed = null;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    const start = trimmed.indexOf("{");
+    const end = trimmed.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        parsed = JSON.parse(trimmed.slice(start, end + 1));
+      } catch {
+        parsed = null;
+      }
+    }
+  }
+  if (!isRecord(parsed)) return { error: "\u8BC4\u5BA1\u8F93\u51FA\u4E0D\u662F\u6709\u6548 JSON" };
+  const result = typeof parsed.result === "string" ? parsed.result.trim().toUpperCase() : "";
+  if (result !== "PASS" && result !== "FAIL" && result !== "UNKNOWN") {
+    return { error: `\u8BC4\u5BA1 result \u975E\u6CD5\uFF1A${String(parsed.result)}` };
+  }
+  const reason = typeof parsed.reason === "string" ? parsed.reason.trim() : "";
+  if (reason.length === 0) return { error: "\u8BC4\u5BA1\u7F3A\u5C11 reason" };
+  const evidenceRefs = Array.isArray(parsed.evidence_refs) ? parsed.evidence_refs.filter((ref) => typeof ref === "string").map((ref) => ref.trim()).filter((ref) => ref.length > 0) : [];
+  return {
+    verdict: {
+      result: result === "FAIL" ? "FAILED" : result,
+      reason,
+      evidence_refs: evidenceRefs
+    }
+  };
+}
+async function runJudgeRoundTrip(options) {
+  const request = options.request;
+  if (!isRecord(request) || typeof request.system_prompt !== "string" || typeof request.user_prompt !== "string" || typeof request.evidence_digest !== "string") {
+    throw new Error("Assay JUDGE_REQUIRED \u7F3A\u5C11\u6709\u6548\u7684 judge_request");
+  }
+  const maxAttempts = Number.isFinite(options.maxAttempts) && options.maxAttempts > 0 ? options.maxAttempts : 2;
+  const maxTokens = options.maxTokens ?? 8192;
+  let lastError = "\u672A\u77E5\u9519\u8BEF";
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const suffix = attempt === 0 ? "" : `
+
+\u3010\u4E0A\u6B21\u8F93\u51FA\u672A\u901A\u8FC7\u683C\u5F0F\u6821\u9A8C\uFF1A${lastError}\u3011\u672C\u6B21\u5FC5\u987B\u53EA\u8F93\u51FA\u4E00\u4E2A\u5408\u6CD5 JSON \u5BF9\u8C61\uFF0C\u4E0D\u8981\u8F93\u51FA Markdown \u4EE3\u7801\u5757\u6216\u989D\u5916\u89E3\u91CA\u3002`;
+    const content = await options.callModel({
+      system: request.system_prompt,
+      user: request.user_prompt,
+      suffix,
+      maxTokens
+    });
+    const parsed = parseJudgeOutput(content);
+    if (parsed.verdict) {
+      return {
+        result: parsed.verdict.result,
+        reason: parsed.verdict.reason,
+        evidence_refs: parsed.verdict.evidence_refs,
+        evidence_digest: request.evidence_digest,
+        model: options.model
+      };
+    }
+    lastError = parsed.error ?? "\u8F93\u51FA\u683C\u5F0F\u65E0\u6548";
+  }
+  throw new Error(
+    `\u8BC4\u5BA1\u6A21\u578B${maxAttempts === 2 ? "\u4E24\u6B21" : `${maxAttempts}\u6B21`}\u8F93\u51FA\u5747\u672A\u901A\u8FC7\u683C\u5F0F\u6821\u9A8C\uFF1A${lastError}`
+  );
+}
+
+// ../adapters/deepseek-harness/src/index.ts
 var name = "assay-deepseek-harness";
 var inject = [];
 var HOST = "deepseek-harness";
@@ -18,6 +353,9 @@ var ASSAY_SETTINGS_ROUTE_PATH = "/api/assay-settings";
 var WORKBENCH_PROJECTS_FILE = "projects.json";
 var JUDGE_SETTINGS_FILE = "judge-settings.json";
 var JUDGE_PROBE_TIMEOUT_MS = 15e3;
+var JUDGE_CALL_TIMEOUT_MS = 6e4;
+var JUDGE_MAX_TOKENS = 8192;
+var JUDGE_PROBE_MAX_TOKENS = 2048;
 var WORKBENCH_MAX_PROJECTS = 100;
 var WORKBENCH_QUESTION_PREVIEW_CHARS = 500;
 var WORKBENCH_SUMMARY_CHARS = 500;
@@ -44,7 +382,7 @@ var READ_ONLY_TOOL_NAMES = /* @__PURE__ */ new Set([
   "read_mcp_resource",
   "ask_user_question"
 ]);
-function isRecord(value) {
+function isRecord2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function describeError(error) {
@@ -52,7 +390,7 @@ function describeError(error) {
 }
 function normalize(value) {
   if (Array.isArray(value)) return value.map(normalize);
-  if (isRecord(value)) {
+  if (isRecord2(value)) {
     const entries = Object.entries(value).filter(([, item]) => item !== void 0).sort(([left], [right]) => left.localeCompare(right));
     return Object.fromEntries(entries.map(([key, item]) => [key, normalize(item)]));
   }
@@ -67,19 +405,6 @@ function defaultLogger() {
     info: (message) => console.info(message),
     warn: (message) => console.warn(message)
   };
-}
-function lastNonEmptyLine(text) {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
-  return lines.length > 0 ? lines[lines.length - 1] : null;
-}
-function parseLastJsonLine(stdout) {
-  const line = lastNonEmptyLine(stdout);
-  if (line === null) return null;
-  try {
-    return JSON.parse(line);
-  } catch {
-    return null;
-  }
 }
 function versionTuple(value) {
   const match = value.match(/\b(\d+(?:\.\d+)*)\b/);
@@ -108,16 +433,16 @@ function isVersionSupported(version, range) {
 }
 function resolveConfigPath(cwd, explicitPath) {
   const explicit = explicitPath?.trim();
-  if (explicit) return path.resolve(cwd, explicit);
-  const candidate = path.join(cwd, ".assay", "deepseek-harness.json");
-  return existsSync(candidate) ? candidate : null;
+  if (explicit) return path2.resolve(cwd, explicit);
+  const candidate = path2.join(cwd, ".assay", "deepseek-harness.json");
+  return existsSync2(candidate) ? candidate : null;
 }
 function loadDshConfig(cwd, explicitPath, logger = defaultLogger()) {
   const file = resolveConfigPath(cwd, explicitPath);
-  if (file === null || !existsSync(file)) return null;
+  if (file === null || !existsSync2(file)) return null;
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8"));
-    if (!isRecord(raw)) throw new Error("config must be a JSON object");
+    const raw = JSON.parse(readFileSync2(file, "utf8"));
+    if (!isRecord2(raw)) throw new Error("config must be a JSON object");
     const rawCommand = raw.assay_command;
     let assayCommand = null;
     if (rawCommand !== void 0 && rawCommand !== null) {
@@ -129,7 +454,7 @@ function loadDshConfig(cwd, explicitPath, logger = defaultLogger()) {
     const rawRange = raw.dsh_version_range;
     let versionRange = null;
     if (rawRange !== void 0 && rawRange !== null) {
-      if (!isRecord(rawRange)) throw new Error("dsh_version_range must be an object");
+      if (!isRecord2(rawRange)) throw new Error("dsh_version_range must be an object");
       if (typeof rawRange.min !== "string" || typeof rawRange.max_exclusive !== "string") {
         throw new Error("dsh_version_range requires string min and max_exclusive");
       }
@@ -138,9 +463,6 @@ function loadDshConfig(cwd, explicitPath, logger = defaultLogger()) {
     const mode = String(raw.mode ?? "audit");
     if (mode !== "audit" && mode !== "enforce") throw new Error("mode must be audit or enforce");
     const assayCli = typeof raw.assay_cli === "string" ? raw.assay_cli : "";
-    if (assayCli.length === 0 && assayCommand === null) {
-      throw new Error("assay_cli or assay_command is required");
-    }
     const timeout = Number(raw.timeout_seconds ?? DEFAULT_TIMEOUT_SECONDS);
     const answerTimeout = Number(raw.answer_verify_timeout_seconds ?? DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS);
     const str = (value, fallback) => typeof value === "string" && value.length > 0 ? value : fallback;
@@ -167,34 +489,34 @@ function loadDshConfig(cwd, explicitPath, logger = defaultLogger()) {
 }
 function resolveWorkbenchDir(options = {}) {
   const explicit = options.workbenchDir?.trim();
-  if (explicit) return path.resolve(explicit);
+  if (explicit) return path2.resolve(explicit);
   const env = options.env ?? process.env;
   const configuredHome = options.dshHome?.trim() || env.DSH_HOME?.trim();
-  if (configuredHome) return path.join(path.resolve(configuredHome), "plugins", "assay");
-  return path.join(homedir(), ".dsh", "plugins", "assay");
+  if (configuredHome) return path2.join(path2.resolve(configuredHome), "plugins", "assay");
+  return path2.join(homedir(), ".dsh", "plugins", "assay");
 }
 function projectRootKey(root) {
-  const resolved = path.resolve(root);
+  const resolved = path2.resolve(root);
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 function readWorkbenchProjectRegistry(workbenchDir) {
-  const file = path.join(path.resolve(workbenchDir), WORKBENCH_PROJECTS_FILE);
-  if (!existsSync(file)) return [];
+  const file = path2.join(path2.resolve(workbenchDir), WORKBENCH_PROJECTS_FILE);
+  if (!existsSync2(file)) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8"));
-    if (!isRecord(raw) || !Array.isArray(raw.projects)) return [];
+    const raw = JSON.parse(readFileSync2(file, "utf8"));
+    if (!isRecord2(raw) || !Array.isArray(raw.projects)) return [];
     const seen = /* @__PURE__ */ new Set();
     const entries = [];
     for (const item of raw.projects) {
-      if (!isRecord(item)) continue;
+      if (!isRecord2(item)) continue;
       if (typeof item.project_root !== "string" || item.project_root.trim().length === 0) continue;
-      const root = path.resolve(item.project_root.trim());
+      const root = path2.resolve(item.project_root.trim());
       const key = projectRootKey(root);
       if (seen.has(key)) continue;
       seen.add(key);
       entries.push({
         project_root: root,
-        config_path: typeof item.config_path === "string" && item.config_path.trim().length > 0 ? item.config_path.trim() : path.join(root, ".assay", "deepseek-harness.json"),
+        config_path: typeof item.config_path === "string" && item.config_path.trim().length > 0 ? item.config_path.trim() : path2.join(root, ".assay", "deepseek-harness.json"),
         last_used_at: typeof item.last_used_at === "string" && Number.isFinite(Date.parse(item.last_used_at)) ? item.last_used_at : ""
       });
     }
@@ -204,22 +526,22 @@ function readWorkbenchProjectRegistry(workbenchDir) {
   }
 }
 function writeWorkbenchProjectRegistry(workbenchDir, entry) {
-  const dir = path.resolve(workbenchDir);
-  const file = path.join(dir, WORKBENCH_PROJECTS_FILE);
-  const projectRoot = path.resolve(entry.project_root);
+  const dir = path2.resolve(workbenchDir);
+  const file = path2.join(dir, WORKBENCH_PROJECTS_FILE);
+  const projectRoot = path2.resolve(entry.project_root);
   const key = projectRootKey(projectRoot);
   const existing = readWorkbenchProjectRegistry(dir);
   const merged = [
     {
       project_root: projectRoot,
-      config_path: path.resolve(entry.config_path),
+      config_path: path2.resolve(entry.config_path),
       last_used_at: entry.last_used_at
     },
     ...existing.filter((item) => projectRootKey(item.project_root) !== key)
   ].sort((left, right) => right.last_used_at.localeCompare(left.last_used_at)).slice(0, WORKBENCH_MAX_PROJECTS);
   const document = { spec_version: "0.1.0", projects: merged };
   mkdirSync(dir, { recursive: true });
-  const temp = path.join(dir, `.projects.${process.pid}.${randomUUID()}.tmp`);
+  const temp = path2.join(dir, `.projects.${process.pid}.${randomUUID()}.tmp`);
   writeFileSync(temp, `${JSON.stringify(document, null, 2)}
 `, "utf8");
   try {
@@ -235,44 +557,180 @@ function writeWorkbenchProjectRegistry(workbenchDir, entry) {
 }
 var DEFAULT_EXTERNAL_JUDGE_SETTINGS = {
   useExternalJudge: false,
-  baseUrl: "",
-  model: "",
-  apiKey: ""
+  selection: null
 };
 function judgeSettingsFilePath(workbenchDir) {
-  return path.join(path.resolve(workbenchDir), JUDGE_SETTINGS_FILE);
+  return path2.join(path2.resolve(workbenchDir), JUDGE_SETTINGS_FILE);
 }
-function normalizeJudgeBaseUrl(raw) {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) return { ok: false };
-  try {
-    const url = new URL(trimmed);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return { ok: false };
-    if (url.username || url.password) return { ok: false };
-  } catch {
-    return { ok: false };
+function normalizeModelSelection(value) {
+  if (!isRecord2(value)) return null;
+  const provider = typeof value.provider === "string" ? value.provider.trim() : "";
+  const model = typeof value.model === "string" ? value.model.trim() : "";
+  if (provider.length === 0 || model.length === 0 || provider.length > 200 || model.length > 300) return null;
+  const out = { provider, model };
+  if (typeof value.reasoningEffort === "string" && value.reasoningEffort.trim().length > 0) {
+    out.reasoningEffort = value.reasoningEffort.trim().slice(0, 100);
   }
-  return { ok: true, value: trimmed.replace(/\/+$/, "") };
+  return out;
 }
-function publicExternalJudgeSettings(settings) {
+function safeInvoke(fn, fallback) {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
+}
+async function safeAsyncInvoke(fn) {
+  try {
+    return await fn();
+  } catch {
+    return null;
+  }
+}
+function catalogModelInGroups(groups, sel) {
+  if (sel === null) return null;
+  for (const group of groups) {
+    if (group.id !== sel.provider) continue;
+    const found = group.models.find((item) => item.id === sel.model);
+    if (found !== void 0) return found;
+  }
+  return null;
+}
+function normalizeReasoningMeta(reasoning) {
+  if (!isRecord2(reasoning) || !Array.isArray(reasoning.efforts) || reasoning.efforts.length === 0) return null;
+  const efforts = reasoning.efforts.filter((entry) => isRecord2(entry) && typeof entry.id === "string" && entry.id.length > 0).map((entry) => ({
+    id: entry.id,
+    name: typeof entry.name === "string" && entry.name.length > 0 ? entry.name : entry.id
+  }));
+  if (efforts.length === 0) return null;
   return {
-    useExternalJudge: settings.useExternalJudge,
-    baseUrl: settings.baseUrl,
-    model: settings.model,
-    apiKeyConfigured: settings.apiKey.length > 0
+    efforts,
+    defaultEffort: typeof reasoning.defaultEffort === "string" ? reasoning.defaultEffort : ""
+  };
+}
+async function buildJudgeModelCatalog(deps = {}) {
+  const defaultFromAgent = typeof deps.getModelSelection === "function" ? normalizeModelSelection(safeInvoke(deps.getModelSelection, null)) : null;
+  const modelController = typeof deps.getModelController === "function" ? safeInvoke(deps.getModelController, null) : null;
+  let catalogErr = "";
+  if (isRecord2(modelController) && typeof modelController.catalog === "function") {
+    try {
+      const rawCatalog = await modelController.catalog();
+      if (isRecord2(rawCatalog) && Array.isArray(rawCatalog.groups)) {
+        const groups = rawCatalog.groups.map((group) => {
+          if (!isRecord2(group) || typeof group.id !== "string" || group.id.length === 0) return null;
+          const models = (Array.isArray(group.models) ? group.models : []).map((model) => {
+            if (!isRecord2(model) || typeof model.id !== "string" || model.id.length === 0) return null;
+            return {
+              id: model.id,
+              name: typeof model.name === "string" && model.name.length > 0 ? model.name : model.id,
+              description: typeof model.description === "string" ? model.description : "",
+              reasoning: normalizeReasoningMeta(model.reasoning)
+            };
+          }).filter((model) => model !== null);
+          if (models.length === 0) return null;
+          return {
+            id: group.id,
+            name: typeof group.name === "string" && group.name.length > 0 ? group.name : group.id,
+            models
+          };
+        }).filter((group) => group !== null);
+        return {
+          groups,
+          defaultSelection: normalizeModelSelection(rawCatalog.default) ?? defaultFromAgent,
+          failures: Array.isArray(rawCatalog.failures) ? rawCatalog.failures.filter(isRecord2).map((failure) => ({
+            id: String(failure.id ?? ""),
+            name: String(failure.name ?? failure.id ?? ""),
+            message: String(failure.message ?? "")
+          })) : [],
+          catalogError: ""
+        };
+      }
+    } catch (error) {
+      catalogErr = describeError(error);
+    }
+  }
+  const llm = typeof deps.getLlm === "function" ? safeInvoke(deps.getLlm, null) : null;
+  if (isRecord2(llm) && typeof llm.listProviders === "function" && typeof llm.listModels === "function") {
+    try {
+      const rawProviders = await llm.listProviders();
+      const groups = [];
+      const failures = [];
+      for (const provider of Array.isArray(rawProviders) ? rawProviders : []) {
+        if (!isRecord2(provider) || typeof provider.id !== "string" || provider.id.length === 0) continue;
+        const providerId = provider.id;
+        const providerName = typeof provider.name === "string" && provider.name.length > 0 ? provider.name : providerId;
+        try {
+          const rawModels = await llm.listModels(providerId);
+          if (Array.isArray(rawModels) && rawModels.length > 0) {
+            const entries = [];
+            for (const model of rawModels) {
+              if (!isRecord2(model) || typeof model.id !== "string" || model.id.length === 0) continue;
+              const modelId = model.id;
+              let reasoning = null;
+              if (typeof llm.resolveModelInfo === "function") {
+                const resolved = await safeAsyncInvoke(
+                  () => llm.resolveModelInfo(providerId, modelId)
+                );
+                if (isRecord2(resolved)) reasoning = normalizeReasoningMeta(resolved.reasoning);
+              }
+              entries.push({
+                id: modelId,
+                name: typeof model.name === "string" && model.name.length > 0 ? model.name : modelId,
+                description: typeof model.description === "string" ? model.description : "",
+                reasoning
+              });
+            }
+            if (entries.length > 0) {
+              groups.push({ id: providerId, name: providerName, models: entries });
+            }
+          }
+        } catch (error) {
+          failures.push({ id: providerId, name: providerName, message: describeError(error) });
+        }
+      }
+      return { groups, defaultSelection: defaultFromAgent, failures, catalogError: "" };
+    } catch (error) {
+      catalogErr = catalogErr || describeError(error);
+    }
+  }
+  return {
+    groups: [],
+    defaultSelection: defaultFromAgent,
+    failures: [],
+    catalogError: catalogErr || "DSH \u6A21\u578B\u76EE\u5F55\u670D\u52A1\u6682\u4E0D\u53EF\u7528"
+  };
+}
+async function resolveEffectiveJudgeSelection(settings, deps = {}) {
+  if (settings?.selection) return settings.selection;
+  if (typeof deps.getModelSelection === "function") {
+    const current = normalizeModelSelection(safeInvoke(deps.getModelSelection, null));
+    if (current) return current;
+  }
+  const catalog = await buildJudgeModelCatalog(deps);
+  return catalog.defaultSelection;
+}
+function publicExternalJudgeSettings(settings, catalog = {}) {
+  const groups = Array.isArray(catalog.groups) ? catalog.groups : [];
+  const defaultSelection = normalizeModelSelection(catalog.defaultSelection);
+  return {
+    useExternalJudge: settings.useExternalJudge === true,
+    selection: settings.selection ?? null,
+    defaultSelection,
+    effectiveSelection: settings.selection ?? defaultSelection,
+    groups,
+    failures: Array.isArray(catalog.failures) ? catalog.failures : [],
+    catalogError: typeof catalog.catalogError === "string" ? catalog.catalogError : ""
   };
 }
 function readExternalJudgeSettings(workbenchDir) {
   const file = judgeSettingsFilePath(workbenchDir);
-  if (!existsSync(file)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
+  if (!existsSync2(file)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8"));
-    if (!isRecord(raw)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
+    const raw = JSON.parse(readFileSync2(file, "utf8"));
+    if (!isRecord2(raw)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
     return {
       useExternalJudge: raw.use_external_judge === true,
-      baseUrl: typeof raw.base_url === "string" ? raw.base_url.trim() : "",
-      model: typeof raw.model === "string" ? raw.model.trim() : "",
-      apiKey: typeof raw.api_key === "string" ? raw.api_key.trim() : ""
+      selection: normalizeModelSelection(raw.model_selection)
     };
   } catch {
     return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
@@ -281,21 +739,17 @@ function readExternalJudgeSettings(workbenchDir) {
 function loadExternalJudgeSettings(workbenchDir) {
   const settings = readExternalJudgeSettings(workbenchDir);
   if (!settings.useExternalJudge) return null;
-  const baseUrl = normalizeJudgeBaseUrl(settings.baseUrl);
-  if (!baseUrl.ok || settings.model.length === 0 || settings.apiKey.length === 0) return null;
-  return { ...settings, baseUrl: baseUrl.value };
+  return settings;
 }
 function writeExternalJudgeSettings(workbenchDir, settings, updatedAt) {
-  const dir = path.resolve(workbenchDir);
+  const dir = path2.resolve(workbenchDir);
   mkdirSync(dir, { recursive: true });
   const file = judgeSettingsFilePath(dir);
-  const temp = path.join(dir, `.judge-settings.${process.pid}.${randomUUID()}.tmp`);
+  const temp = path2.join(dir, `.judge-settings.${process.pid}.${randomUUID()}.tmp`);
   const document = {
     spec_version: "0.1.0",
-    use_external_judge: settings.useExternalJudge,
-    base_url: settings.baseUrl,
-    model: settings.model,
-    api_key: settings.apiKey,
+    use_external_judge: settings.useExternalJudge === true,
+    model_selection: normalizeModelSelection(settings.selection),
     updated_at: updatedAt
   };
   writeFileSync(temp, `${JSON.stringify(document, null, 2)}
@@ -310,123 +764,203 @@ function writeExternalJudgeSettings(workbenchDir, settings, updatedAt) {
     throw error;
   }
 }
-async function probeExternalJudge(settings, options = {}) {
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? JUDGE_PROBE_TIMEOUT_MS;
-  const baseUrl = normalizeJudgeBaseUrl(settings.baseUrl);
-  if (!baseUrl.ok) return { ok: false, message: "URL \u4E0D\u662F\u6709\u6548\u7684 http(s) \u5730\u5740" };
-  let host;
-  try {
-    host = new URL(baseUrl.value).host;
-  } catch {
-    host = "";
+async function callDshModelText(llm, selection, input, options = {}) {
+  if (!llm || typeof llm.stream !== "function") {
+    throw new Error("DSH \u6A21\u578B\u670D\u52A1\uFF08ctx.llm\uFF09\u4E0D\u53EF\u7528");
   }
+  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : JUDGE_CALL_TIMEOUT_MS;
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, timeoutMs);
-  try {
-    let response;
+  const runOnce = async (effort) => {
+    let text = "";
+    let finish = null;
     try {
-      response = await fetchImpl(`${baseUrl.value}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${settings.apiKey}`
-        },
-        body: JSON.stringify({
-          model: settings.model,
-          temperature: 0,
-          max_tokens: 16,
-          messages: [
-            { role: "system", content: "You are a connectivity probe. Reply with OK." },
-            { role: "user", content: "ping" }
-          ]
-        }),
+      const stream = llm.stream({
+        provider: selection.provider,
+        model: selection.model,
+        ...effort !== void 0 ? { reasoningEffort: effort } : {},
+        ...input.system ? { system: input.system } : {},
+        messages: [{ role: "user", content: [{ type: "text", text: `${input.user}${input.suffix ?? ""}` }] }],
+        maxTokens: input.maxTokens,
         signal: controller.signal
       });
+      for await (const chunk of stream) {
+        if (!isRecord2(chunk)) continue;
+        if (chunk.type === "text-delta" && typeof chunk.text === "string") text += chunk.text;
+        else if (chunk.type === "finish") finish = isRecord2(chunk.reason) ? chunk.reason : null;
+      }
     } catch (error) {
-      const message = timedOut ? `\u8BF7\u6C42\u8D85\u65F6\uFF08${timeoutMs}ms\uFF09` : `\u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25\uFF1A${describeError(error)}`;
-      return { ok: false, message, ...host.length > 0 ? { host } : {} };
+      if (timedOut || controller.signal.aborted) {
+        throw Object.assign(new Error(`\u8BF7\u6C42\u8D85\u65F6\uFF08${timeoutMs}ms\uFF09`), { code: "JUDGE_TIMEOUT" });
+      }
+      throw error;
     }
-    const text = await response.text().catch(() => "");
-    if (!response.ok) {
-      const detail = text.replace(/\s+/g, " ").trim().slice(0, 200);
-      return {
-        ok: false,
-        status: response.status,
-        message: `HTTP ${String(response.status)}${detail.length > 0 ? `\uFF1A${detail}` : ""}`,
-        ...host.length > 0 ? { host } : {}
-      };
+    if (finish && (finish.kind === "error" || finish.kind === "aborted")) {
+      const failure = isRecord2(finish.failure) ? finish.failure : {};
+      const detail = typeof failure.message === "string" && failure.message.length > 0 ? failure.message : `\u6A21\u578B\u8C03\u7528\u4E2D\u65AD\uFF1A${String(finish.kind)}`;
+      throw Object.assign(new Error(timedOut ? `\u8BF7\u6C42\u8D85\u65F6\uFF08${timeoutMs}ms\uFF09` : detail), {
+        code: timedOut ? "JUDGE_TIMEOUT" : String(failure.code || "")
+      });
     }
-    let payload;
+    if (controller.signal.aborted) {
+      throw Object.assign(new Error(timedOut ? `\u8BF7\u6C42\u8D85\u65F6\uFF08${timeoutMs}ms\uFF09` : "\u6A21\u578B\u8BF7\u6C42\u5DF2\u53D6\u6D88"), {
+        code: timedOut ? "JUDGE_TIMEOUT" : "ABORTED"
+      });
+    }
+    return { text, finish };
+  };
+  try {
+    const effort = typeof selection.reasoningEffort === "string" && selection.reasoningEffort.length > 0 ? selection.reasoningEffort : void 0;
     try {
-      payload = JSON.parse(text);
-    } catch {
-      return {
-        ok: false,
-        status: response.status,
-        message: "\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F\u6709\u6548 JSON",
-        ...host.length > 0 ? { host } : {}
-      };
+      return await runOnce(effort);
+    } catch (error) {
+      const code = error?.code;
+      if (effort !== void 0 && (code === "UNSUPPORTED_REASONING_EFFORT" || /does not support reasoning effort/i.test(describeError(error)))) {
+        return await runOnce(void 0);
+      }
+      throw error;
     }
-    if (!isRecord(payload) || !Array.isArray(payload.choices) || payload.choices.length === 0) {
-      return {
-        ok: false,
-        status: response.status,
-        message: "\u63A5\u53E3\u54CD\u5E94\u7F3A\u5C11 choices",
-        ...host.length > 0 ? { host } : {}
-      };
-    }
-    return {
-      ok: true,
-      status: response.status,
-      message: `model=${settings.model}${host.length > 0 ? ` host=${host}` : ""}`,
-      ...host.length > 0 ? { host } : {}
-    };
   } finally {
     clearTimeout(timer);
   }
 }
-function parseJudgeSettingsSave(raw, existing) {
-  if (!isRecord(raw) || typeof raw.useExternalJudge !== "boolean") {
+async function probeExternalJudge(settings, options = {}) {
+  const selection = normalizeModelSelection(
+    isRecord2(settings) && "selection" in settings ? settings.selection : settings
+  );
+  if (!selection) return { ok: false, message: "\u672A\u6307\u5B9A\u6709\u6548\u7684 DSH \u6A21\u578B" };
+  const llm = options.llm ?? (typeof options.getLlm === "function" ? safeInvoke(options.getLlm, null) : null);
+  if (!isRecord2(llm) || typeof llm.stream !== "function") {
+    return { ok: false, message: "DSH \u6A21\u578B\u670D\u52A1\uFF08ctx.llm\uFF09\u4E0D\u53EF\u7528" };
+  }
+  const timeoutMs = options.timeoutMs ?? JUDGE_PROBE_TIMEOUT_MS;
+  try {
+    const out = await callDshModelText(
+      llm,
+      selection,
+      {
+        system: "You are a connectivity probe. Reply with OK.",
+        user: "ping",
+        maxTokens: JUDGE_PROBE_MAX_TOKENS
+      },
+      { timeoutMs }
+    );
+    const reply = out.text.trim();
+    if (reply.length === 0) {
+      return { ok: false, message: "\u6A21\u578B\u672A\u8FD4\u56DE\u6709\u6548\u5185\u5BB9\uFF08\u53EF\u80FD\u8F93\u51FA\u88AB\u622A\u65AD\u6216\u4EC5\u5305\u542B\u63A8\u7406\u5185\u5BB9\uFF09" };
+    }
+    return {
+      ok: true,
+      status: 200,
+      message: `${selection.provider}/${selection.model} \xB7 reply=${reply.slice(0, 60)}`,
+      host: selection.provider
+    };
+  } catch (error) {
+    return { ok: false, message: describeError(error) };
+  }
+}
+async function runDshJudgeForRequest(llm, selection, judgeRequest, options = {}) {
+  const timeoutMs = options.timeoutMs ?? JUDGE_CALL_TIMEOUT_MS;
+  const judgment = await runJudgeRoundTrip({
+    request: judgeRequest,
+    model: `${selection.provider}/${selection.model}`,
+    maxTokens: JUDGE_MAX_TOKENS,
+    callModel: async ({ system, user, suffix, maxTokens }) => {
+      const out = await callDshModelText(
+        llm,
+        selection,
+        { system, user, suffix, maxTokens },
+        { timeoutMs }
+      );
+      return out.text;
+    }
+  });
+  return {
+    result: judgment.result === "FAILED" ? "FAIL" : judgment.result,
+    reason: judgment.reason,
+    evidence_refs: judgment.evidence_refs,
+    evidence_digest: judgment.evidence_digest,
+    model: judgment.model
+  };
+}
+async function parseJudgeSettingsSave(raw, existing, deps = {}) {
+  if (!isRecord2(raw) || typeof raw.useExternalJudge !== "boolean") {
     return { ok: false, code: "invalid-request", message: "settings.useExternalJudge must be a boolean" };
   }
   if (!raw.useExternalJudge) {
     return {
       ok: true,
-      value: {
-        useExternalJudge: false,
-        baseUrl: existing.baseUrl,
-        model: existing.model,
-        apiKey: existing.apiKey
-      }
+      value: { useExternalJudge: false, selection: existing.selection },
+      effectiveSelection: null,
+      catalog: null
     };
   }
-  const rawBaseUrl = typeof raw.baseUrl === "string" ? raw.baseUrl.trim() : "";
-  const rawModel = typeof raw.model === "string" ? raw.model.trim() : "";
-  const rawApiKey = typeof raw.apiKey === "string" ? raw.apiKey.trim() : "";
-  const apiKey = rawApiKey.length > 0 ? rawApiKey : existing.apiKey;
-  const baseUrl = normalizeJudgeBaseUrl(rawBaseUrl.length > 0 ? rawBaseUrl : existing.baseUrl);
-  if (!baseUrl.ok) {
-    return { ok: false, code: "invalid-url", message: "URL must be a valid http(s) URL without credentials" };
+  const rawSel = raw.selection !== void 0 ? raw.selection : raw.modelSelection;
+  let selection = null;
+  if (rawSel !== void 0 && rawSel !== null && rawSel !== "") {
+    selection = normalizeModelSelection(rawSel);
+    if (!selection) {
+      return {
+        ok: false,
+        code: "invalid-request",
+        message: "selection must be { provider, model, reasoningEffort? } or null"
+      };
+    }
   }
-  const model = rawModel.length > 0 ? rawModel : existing.model;
-  if (model.length === 0) return { ok: false, code: "missing-model", message: "model is required" };
-  if (apiKey.length === 0) return { ok: false, code: "missing-api-key", message: "API key is required" };
-  if (/[\r\n]/.test(apiKey)) return { ok: false, code: "invalid-api-key", message: "API key must be a single line" };
-  return {
-    ok: true,
-    value: { useExternalJudge: true, baseUrl: baseUrl.value, model, apiKey }
-  };
+  const catalog = await buildJudgeModelCatalog(deps);
+  if (selection) {
+    if (catalog.groups.length === 0 && catalog.catalogError) {
+      return {
+        ok: false,
+        status: 503,
+        code: "catalog-unavailable",
+        message: `\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6 DSH \u53EF\u9009\u6A21\u578B\u5217\u8868\uFF1A${catalog.catalogError}`
+      };
+    }
+    const found = catalogModelInGroups(catalog.groups, selection);
+    if (!found) {
+      return {
+        ok: false,
+        code: "model-not-found",
+        message: `\u6240\u9009\u6A21\u578B\u4E0D\u5728 DSH \u5F53\u524D\u53EF\u9009\u6A21\u578B\u5217\u8868\u4E2D\uFF1A${selection.provider}/${selection.model}`
+      };
+    }
+    if (selection.reasoningEffort) {
+      const efforts = found.reasoning !== null && Array.isArray(found.reasoning.efforts) ? found.reasoning.efforts : [];
+      if (!efforts.some((item) => item.id === selection.reasoningEffort)) {
+        return {
+          ok: false,
+          code: "invalid-request",
+          message: `\u6240\u9009\u63A8\u7406\u5F3A\u5EA6\u4E0D\u9002\u7528\u4E8E\u8BE5\u6A21\u578B\uFF1A${selection.reasoningEffort}`
+        };
+      }
+    }
+  }
+  const effectiveSelection = selection ?? catalog.defaultSelection;
+  if (!effectiveSelection) {
+    return {
+      ok: false,
+      code: "missing-model",
+      message: "\u672A\u627E\u5230 DSH \u9ED8\u8BA4\u6A21\u578B\uFF0C\u8BF7\u5148\u663E\u5F0F\u9009\u62E9\u7B26\u9A8C\u6A21\u578B\u6216\u5728 DSH \u8BBE\u7F6E\u4E2D\u914D\u7F6E\u9ED8\u8BA4\u6A21\u578B"
+    };
+  }
+  return { ok: true, value: { useExternalJudge: true, selection }, effectiveSelection, catalog };
 }
-function createAssaySettingsHandler(options) {
-  const workbenchDir = path.resolve(
+function createAssaySettingsHandler(options = {}) {
+  const workbenchDir = path2.resolve(
     options.workbenchDir ?? options.runtime?.workbenchDir ?? resolveWorkbenchDir()
   );
   const now = options.now ?? options.runtime?.now ?? (() => (/* @__PURE__ */ new Date()).toISOString());
+  const deps = {
+    getLlm: options.getLlm ?? options.runtime?.getLlm,
+    getModelController: options.getModelController ?? options.runtime?.getModelController,
+    getModelSelection: options.getModelSelection ?? options.runtime?.getModelSelection
+  };
+  const resolveLlm = () => typeof deps.getLlm === "function" ? safeInvoke(deps.getLlm, null) : null;
   return async (request) => {
     if (typeof request?.method === "string" && request.method.toUpperCase() !== "POST") {
       return workbenchErrorResponse(405, "method-not-allowed", "only POST is supported");
@@ -440,30 +974,29 @@ function createAssaySettingsHandler(options) {
     } catch {
       return workbenchErrorResponse(400, "invalid-request", "body is not valid JSON");
     }
-    if (!isRecord(rawBody)) {
+    if (!isRecord2(rawBody)) {
       return workbenchErrorResponse(400, "invalid-request", "request body must be a JSON object");
     }
     if (rawBody.action === "load") {
+      const settings = readExternalJudgeSettings(workbenchDir);
+      const catalog2 = await buildJudgeModelCatalog(deps);
       return workbenchJsonResponse(200, {
         ok: true,
-        value: publicExternalJudgeSettings(readExternalJudgeSettings(workbenchDir))
+        value: publicExternalJudgeSettings(settings, catalog2)
       });
     }
     if (rawBody.action !== "save") {
       return workbenchErrorResponse(400, "invalid-request", 'action must be "load" or "save"');
     }
-    const parsed = parseJudgeSettingsSave(rawBody.settings, readExternalJudgeSettings(workbenchDir));
-    if (!parsed.ok) return workbenchErrorResponse(400, parsed.code, parsed.message);
+    const parsed = await parseJudgeSettingsSave(rawBody.settings, readExternalJudgeSettings(workbenchDir), deps);
+    if (!parsed.ok) return workbenchErrorResponse(parsed.status ?? 400, parsed.code, parsed.message);
     const next = parsed.value;
     let connectivity;
     if (next.useExternalJudge) {
-      const probe = await probeExternalJudge(
-        { baseUrl: next.baseUrl, model: next.model, apiKey: next.apiKey },
-        {
-          ...options.fetchImpl === void 0 ? {} : { fetchImpl: options.fetchImpl },
-          ...options.probeTimeoutMs === void 0 ? {} : { timeoutMs: options.probeTimeoutMs }
-        }
-      );
+      const probe = await probeExternalJudge(parsed.effectiveSelection, {
+        llm: resolveLlm(),
+        ...options.probeTimeoutMs === void 0 ? {} : { timeoutMs: options.probeTimeoutMs }
+      });
       if (!probe.ok) return workbenchErrorResponse(400, "connectivity-failed", probe.message);
       connectivity = { ok: true, detail: probe.message };
     }
@@ -472,9 +1005,10 @@ function createAssaySettingsHandler(options) {
     } catch (error) {
       return workbenchErrorResponse(500, "save-failed", describeError(error));
     }
+    const catalog = parsed.catalog ?? await buildJudgeModelCatalog(deps);
     return workbenchJsonResponse(200, {
       ok: true,
-      value: publicExternalJudgeSettings(next),
+      value: publicExternalJudgeSettings(next, catalog),
       ...connectivity === void 0 ? {} : { connectivity }
     });
   };
@@ -482,76 +1016,25 @@ function createAssaySettingsHandler(options) {
 function registerSessionProject(runtime, config, cwd) {
   if (!runtime.workbenchDir) return;
   try {
-    const projectRoot = path.resolve(cwd, config.project_root);
-    const configFile = resolveConfigPath(cwd, runtime.explicitConfigPath) ?? path.join(cwd, ".assay", "deepseek-harness.json");
+    const projectRoot = path2.resolve(cwd, config.project_root);
+    const configFile = resolveConfigPath(cwd, runtime.explicitConfigPath) ?? path2.join(cwd, ".assay", "deepseek-harness.json");
     writeWorkbenchProjectRegistry(runtime.workbenchDir, {
       project_root: projectRoot,
-      config_path: path.resolve(configFile),
+      config_path: path2.resolve(configFile),
       last_used_at: runtime.now()
     });
   } catch (error) {
     runtime.logger.warn(`Assay: project registry update failed: ${describeError(error)}`);
   }
 }
-function quoteWindowsArg(value) {
-  return /[\s"]/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
-}
-function runProcess(command, cwd, inputText, timeoutMs) {
-  return new Promise((resolve) => {
-    const [bin, ...args] = command;
-    if (!bin) {
-      resolve({ code: null, stdout: "", stderr: "", error: "empty Assay command" });
-      return;
-    }
-    let child;
-    try {
-      const needsCmdShim = process.platform === "win32" && bin !== "node" && !/\.exe$/i.test(bin);
-      if (needsCmdShim) {
-        const line = [bin, ...args].map(quoteWindowsArg).join(" ");
-        child = spawn(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", line], {
-          cwd,
-          stdio: ["pipe", "pipe", "pipe"],
-          windowsHide: true
-        });
-      } else {
-        child = spawn(bin, args, { cwd, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
-      }
-    } catch (error) {
-      resolve({ code: null, stdout: "", stderr: "", error: describeError(error) });
-      return;
-    }
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-    const finish = (result) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(result);
-    };
-    const timer = setTimeout(() => {
-      try {
-        child.kill();
-      } catch {
-      }
-      finish({ code: null, stdout, stderr, error: `timeout after ${timeoutMs}ms` });
-    }, timeoutMs);
-    child.stdout?.on("data", (chunk) => {
-      stdout += String(chunk);
-    });
-    child.stderr?.on("data", (chunk) => {
-      stderr += String(chunk);
-    });
-    child.once("error", (error) => {
-      finish({ code: null, stdout, stderr, error: error.message });
-    });
-    child.once("close", (code) => {
-      finish({ code, stdout, stderr });
-    });
-    try {
-      child.stdin?.end(inputText ?? void 0);
-    } catch {
-    }
+function resolveDshAssayCli(config, options = {}) {
+  const override = config.assay_cli.length > 0 || config.assay_command !== null ? { assay_cli: config.assay_cli, assay_command: config.assay_command, node: config.node } : null;
+  return resolveAssayCli({
+    projectRoot: config.project_root,
+    hostId: HOST,
+    projectConfig: override ?? {},
+    ...options.adapterDir === void 0 ? {} : { adapterDir: options.adapterDir },
+    ...options.env === void 0 ? {} : { env: options.env }
   });
 }
 function createNodeRuntime(options = {}) {
@@ -561,17 +1044,32 @@ function createNodeRuntime(options = {}) {
   return {
     now: options.now ?? (() => (/* @__PURE__ */ new Date()).toISOString()),
     loadConfig: options.loadConfig ?? ((cwd) => loadDshConfig(cwd, explicitConfigPath, logger)),
-    runAssay: options.runAssay ?? ((config, args, inputText, runOptions) => {
-      const prefix = config.assay_command ?? [config.node, config.assay_cli];
-      return runProcess(
-        [...prefix, ...args],
-        config.project_root,
-        inputText ?? null,
-        runOptions?.timeoutMs ?? config.timeout_seconds * 1e3
-      );
+    runAssay: options.runAssay ?? (async (config, args, inputText, runOptions) => {
+      const cli = resolveDshAssayCli(config, {
+        ...options.adapterDir === void 0 ? {} : { adapterDir: options.adapterDir },
+        ...options.env === void 0 ? {} : { env: options.env }
+      });
+      if (cli === null) {
+        return {
+          code: null,
+          stdout: "",
+          stderr: "",
+          error: "Assay CLI not found: set assay_cli/assay_command in .assay/deepseek-harness.json, install the plugin dependency, or put assay on PATH"
+        };
+      }
+      return runAssayCli(cli, args, {
+        cwd: config.project_root,
+        ...inputText === void 0 || inputText === null ? {} : { inputText },
+        timeoutMs: runOptions?.timeoutMs ?? config.timeout_seconds * 1e3,
+        ...options.env === void 0 ? {} : { env: options.env }
+      });
     }),
     logger,
     workbenchDir,
+    getLlm: options.getLlm ?? (() => void 0),
+    getModelController: options.getModelController ?? (() => void 0),
+    getModelSelection: options.getModelSelection ?? (() => null),
+    ...options.judgeTimeoutMs === void 0 ? {} : { judgeTimeoutMs: options.judgeTimeoutMs },
     ...explicitConfigPath === void 0 ? {} : { explicitConfigPath }
   };
 }
@@ -582,7 +1080,7 @@ function extractText(content) {
   for (const block of content) {
     if (typeof block === "string") {
       parts.push(block);
-    } else if (isRecord(block) && block.type === "text" && typeof block.text === "string") {
+    } else if (isRecord2(block) && block.type === "text" && typeof block.text === "string") {
       parts.push(block.text);
     }
   }
@@ -596,15 +1094,15 @@ function extractTurnSnapshot(events, turn) {
   let questionSeq = null;
   const toolNames = [];
   for (const event of events) {
-    if (!isRecord(event)) continue;
-    const data = isRecord(event.data) ? event.data : {};
+    if (!isRecord2(event)) continue;
+    const data = isRecord2(event.data) ? event.data : {};
     const eventTurn = typeof data.turn === "number" && Number.isFinite(data.turn) ? data.turn : null;
     const inTurn = eventTurn === null || eventTurn === turn;
     const seq = typeof event.seq === "number" && Number.isInteger(event.seq) && event.seq >= 0 ? event.seq : null;
     if (event.type === "turn/start") {
       if (eventTurn === turn && seq !== null) turnStartSeq = seq;
     } else if (event.type === "user/message") {
-      const source = isRecord(data.source) ? data.source : {};
+      const source = isRecord2(data.source) ? data.source : {};
       if (source.kind === "user") {
         const text = extractText(data.content);
         if (text.length > 0) {
@@ -613,7 +1111,7 @@ function extractTurnSnapshot(events, turn) {
         }
       }
     } else if (event.type === "assistant/message") {
-      const message = isRecord(data.message) ? data.message : {};
+      const message = isRecord2(data.message) ? data.message : {};
       const text = extractText(message.content);
       if (inTurn) {
         assistantCount += 1;
@@ -756,14 +1254,14 @@ async function recordEvent(runtime, config, event, idempotencyKey = event.idempo
     return "error";
   }
   const parsed = parseLastJsonLine(result.stdout);
-  if (isRecord(parsed)) {
+  if (isRecord2(parsed)) {
     if (parsed.status === "conflict") return "conflict";
     if (parsed.status === "duplicate") return "duplicate";
   }
   return "accepted";
 }
 function formatFeedback(decision) {
-  const feedback = isRecord(decision.feedback) ? decision.feedback : {};
+  const feedback = isRecord2(decision.feedback) ? decision.feedback : {};
   const lines = [];
   const label = typeof feedback.display_label === "string" ? feedback.display_label : "";
   lines.push(`Assay \u5B8C\u6210\u95E8\u7981\uFF1A${label}`.trim());
@@ -772,7 +1270,7 @@ function formatFeedback(decision) {
   if (missing.length > 0) {
     lines.push("\u7F3A\u5931\u6761\u4EF6\uFF1A");
     for (const item of missing.slice(0, 10)) {
-      const condition = isRecord(item) ? item : {};
+      const condition = isRecord2(item) ? item : {};
       const refs = Array.isArray(condition.evidence_refs) ? condition.evidence_refs.map(String) : [];
       const evidence = refs.length > 0 ? `\uFF1B\u8BC1\u636E ${refs.slice(0, 5).join(", ")}` : "";
       lines.push(
@@ -842,12 +1340,18 @@ async function runGate(runtime, config, completionRequestId) {
     );
     return null;
   }
-  if (!isRecord(parsed)) {
+  if (!isRecord2(parsed)) {
     runtime.logger.warn("Assay: gate JSON is not an object, \u672A\u5F3A\u5236/\u672A\u9A8C\u8BC1");
     return null;
   }
   if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
     runtime.logger.warn(`Assay: gate tool error (exit ${String(result.code)}), \u672A\u5F3A\u5236/\u672A\u9A8C\u8BC1`);
+    return null;
+  }
+  if (!isProtocolCompatible(parsed)) {
+    runtime.logger.warn(
+      `Assay: gate response protocol ${String(parsed.protocol_version ?? "<none>")} is incompatible with host bridge ${HOST_PROTOCOL_VERSION}; \u672A\u5F3A\u5236/\u672A\u9A8C\u8BC1`
+    );
     return null;
   }
   return parsed;
@@ -870,6 +1374,56 @@ function rememberAnswerSkip(config, code, reason) {
     expiresAt: Date.now() + ANSWER_GATE_SKIP_CACHE_TTL_MS
   });
 }
+async function invokeAnswerVerifyCli(runtime, config, payload, timeoutMs) {
+  let result;
+  try {
+    result = await runtime.runAssay(
+      config,
+      ["answer", "verify", "--workspace", config.workspace, "--json", "--optional"],
+      JSON.stringify(payload),
+      { timeoutMs }
+    );
+  } catch (error) {
+    return { ok: false, code: "CLI_UNAVAILABLE", reason: describeError(error), cachedSkip: true };
+  }
+  if (result.error) {
+    const code = /timeout/i.test(result.error) ? "CLI_TIMEOUT" : "CLI_UNAVAILABLE";
+    return { ok: false, code, reason: result.error, cachedSkip: true };
+  }
+  if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    return {
+      ok: false,
+      code: "CLI_UNAVAILABLE",
+      reason: detail.length > 0 ? detail : `answer verification exited with code ${String(result.code)}`,
+      cachedSkip: true
+    };
+  }
+  const parsed = parseLastJsonLine(result.stdout);
+  if (!isRecord2(parsed)) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    return {
+      ok: false,
+      code: "CLI_UNAVAILABLE",
+      reason: detail.length > 0 ? detail : "answer verification produced no JSON",
+      cachedSkip: true
+    };
+  }
+  if (!isProtocolCompatible(parsed)) {
+    return {
+      ok: false,
+      code: "PROTOCOL_INCOMPATIBLE",
+      reason: `answer verify protocol ${String(parsed.protocol_version ?? "<none>")} is incompatible with host bridge ${HOST_PROTOCOL_VERSION}`,
+      cachedSkip: false
+    };
+  }
+  if (typeof parsed.status === "string" && parsed.status.toUpperCase() === "SKIPPED") {
+    const code = typeof parsed.code === "string" && parsed.code.length > 0 ? parsed.code : "SKIPPED";
+    const reason = typeof parsed.reason === "string" && parsed.reason.length > 0 ? parsed.reason : code;
+    return { ok: false, code, reason, cachedSkip: true };
+  }
+  return { ok: true, parsed };
+}
 async function runAnswerGate(runtime, config, question, answer, completionRequestId) {
   if (!question.trim() || !answer.trim()) return null;
   const cacheKey = answerGateSkipKey(config);
@@ -881,63 +1435,59 @@ async function runAnswerGate(runtime, config, question, answer, completionReques
     }
     answerGateSkipCache.delete(cacheKey);
   }
-  const externalJudge = runtime.workbenchDir === void 0 ? null : loadExternalJudgeSettings(runtime.workbenchDir);
-  const payload = {
-    question,
-    answer,
-    completion_request_id: completionRequestId,
-    ...externalJudge === null ? {} : {
-      judge: {
-        provider: "openai-compatible",
-        base_url: externalJudge.baseUrl,
-        model: externalJudge.model,
-        api_key: externalJudge.apiKey
-      }
-    }
-  };
+  const dshJudgeSettings = runtime.workbenchDir === void 0 ? null : loadExternalJudgeSettings(runtime.workbenchDir);
   const configuredTimeout = config.answer_verify_timeout_seconds;
   const timeoutMs = (Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS) * 1e3;
-  let result;
-  try {
-    result = await runtime.runAssay(
+  const basePayload = {
+    question,
+    answer,
+    completion_request_id: completionRequestId
+  };
+  const handleCliFailure = (failure) => {
+    if (failure.cachedSkip) rememberAnswerSkip(config, failure.code, failure.reason);
+    runtime.logger.warn(`Assay: answer verification skipped (${failure.code}), \u672A\u9A8C\u8BC1: ${failure.reason}`);
+    return answerSkippedRecord(failure.code, failure.reason);
+  };
+  const first = await invokeAnswerVerifyCli(runtime, config, basePayload, timeoutMs);
+  if (!first.ok) return handleCliFailure(first);
+  let parsed = first.parsed;
+  if (parsed.status === "JUDGE_REQUIRED" && dshJudgeSettings !== null) {
+    const judgeDeps = {
+      getLlm: () => typeof runtime.getLlm === "function" ? runtime.getLlm() : void 0,
+      getModelController: () => typeof runtime.getModelController === "function" ? runtime.getModelController() : void 0,
+      getModelSelection: () => typeof runtime.getModelSelection === "function" ? runtime.getModelSelection() : null
+    };
+    const llm = safeInvoke(judgeDeps.getLlm, null);
+    const selection = await safeAsyncInvoke(() => resolveEffectiveJudgeSelection(dshJudgeSettings, judgeDeps));
+    if (!llm || !selection) {
+      const code = !llm ? "JUDGE_SERVICE_UNAVAILABLE" : "JUDGE_MODEL_MISSING";
+      const reason = !llm ? "DSH \u6A21\u578B\u670D\u52A1\uFF08ctx.llm\uFF09\u4E0D\u53EF\u7528" : "\u672A\u627E\u5230\u53EF\u7528\u7684 DSH \u7B26\u9A8C\u6A21\u578B\u6216\u9ED8\u8BA4\u6A21\u578B";
+      runtime.logger.warn(`Assay: DSH judge unavailable (${code}), \u672A\u9A8C\u8BC1: ${reason}`);
+      return answerSkippedRecord(code, reason);
+    }
+    let judgment;
+    try {
+      judgment = await runDshJudgeForRequest(
+        llm,
+        selection,
+        parsed.judge_request,
+        { ...runtime.judgeTimeoutMs === void 0 ? {} : { timeoutMs: runtime.judgeTimeoutMs } }
+      );
+    } catch (error) {
+      const reason = describeError(error);
+      runtime.logger.warn(
+        `Assay: DSH judge model call failed (${selection.provider}/${selection.model}), \u672A\u9A8C\u8BC1: ${reason}`
+      );
+      return answerSkippedRecord("JUDGE_CALL_FAILED", reason);
+    }
+    const second = await invokeAnswerVerifyCli(
+      runtime,
       config,
-      ["answer", "verify", "--workspace", config.workspace, "--json", "--optional"],
-      JSON.stringify(payload),
-      { timeoutMs }
+      { ...basePayload, judgment },
+      timeoutMs
     );
-  } catch (error) {
-    const reason = describeError(error);
-    rememberAnswerSkip(config, "CLI_UNAVAILABLE", reason);
-    runtime.logger.warn(`Assay: answer verification unavailable, skipped (\u672A\u9A8C\u8BC1): ${reason}`);
-    return answerSkippedRecord("CLI_UNAVAILABLE", reason);
-  }
-  if (result.error) {
-    const code = /timeout/i.test(result.error) ? "CLI_TIMEOUT" : "CLI_UNAVAILABLE";
-    rememberAnswerSkip(config, code, result.error);
-    runtime.logger.warn(`Assay: answer verification unavailable (${code}), skipped (\u672A\u9A8C\u8BC1): ${result.error}`);
-    return answerSkippedRecord(code, result.error);
-  }
-  if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
-    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
-    const reason = detail.length > 0 ? detail : `answer verification exited with code ${String(result.code)}`;
-    rememberAnswerSkip(config, "CLI_UNAVAILABLE", reason);
-    runtime.logger.warn(`Assay: answer verification unavailable (exit ${String(result.code)}), skipped (\u672A\u9A8C\u8BC1): ${reason}`);
-    return answerSkippedRecord("CLI_UNAVAILABLE", reason);
-  }
-  const parsed = parseLastJsonLine(result.stdout);
-  if (!isRecord(parsed)) {
-    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
-    const reason = detail.length > 0 ? detail : "answer verification produced no JSON";
-    rememberAnswerSkip(config, "CLI_UNAVAILABLE", reason);
-    runtime.logger.warn(`Assay: answer verification produced no JSON, skipped (\u672A\u9A8C\u8BC1): ${reason}`);
-    return answerSkippedRecord("CLI_UNAVAILABLE", reason);
-  }
-  if (typeof parsed.status === "string" && parsed.status.toUpperCase() === "SKIPPED") {
-    const code = typeof parsed.code === "string" && parsed.code.length > 0 ? parsed.code : "SKIPPED";
-    const reason = typeof parsed.reason === "string" && parsed.reason.length > 0 ? parsed.reason : code;
-    rememberAnswerSkip(config, code, reason);
-    runtime.logger.warn(`Assay: answer verification skipped (${code}), \u672A\u9A8C\u8BC1: ${reason}`);
-    return answerSkippedRecord(code, reason);
+    if (!second.ok) return handleCliFailure(second);
+    parsed = second.parsed;
   }
   answerGateSkipCache.delete(cacheKey);
   if (parsed.status === "JUDGE_REQUIRED") {
@@ -974,10 +1524,10 @@ function summarizeAnswerForWorkbench(answer) {
   const skipped = rawStatus?.toUpperCase() === "SKIPPED";
   const verdict = normalizeWorkbenchVerdict(answer.verdict);
   const answerVerdict = judgeRequired || skipped ? null : verdict;
-  const decision = isRecord(answer.decision) ? answer.decision : null;
-  const feedback = decision !== null && isRecord(decision.feedback) ? decision.feedback : null;
+  const decision = isRecord2(answer.decision) ? answer.decision : null;
+  const feedback = decision !== null && isRecord2(decision.feedback) ? decision.feedback : null;
   const rawSummary = feedback !== null && typeof feedback.summary === "string" && feedback.summary.trim().length > 0 ? feedback.summary.trim() : skipped && typeof answer.reason === "string" && answer.reason.trim().length > 0 ? answer.reason.trim() : null;
-  const missingConditions = feedback !== null && Array.isArray(feedback.missing_conditions) ? feedback.missing_conditions.filter(isRecord).slice(0, 20) : [];
+  const missingConditions = feedback !== null && Array.isArray(feedback.missing_conditions) ? feedback.missing_conditions.filter(isRecord2).slice(0, 20) : [];
   return {
     mainVerdict: judgeRequired || skipped ? "UNKNOWN" : answerVerdict ?? "UNKNOWN",
     answerVerdict,
@@ -990,7 +1540,7 @@ function summarizeAnswerForWorkbench(answer) {
 function sanitizeWorkbenchMissingConditions(raw) {
   const result = [];
   for (const item of raw.slice(0, 20)) {
-    if (!isRecord(item)) continue;
+    if (!isRecord2(item)) continue;
     const entry = {};
     const fields = [
       ["check_id", 200],
@@ -1223,10 +1773,10 @@ async function handleTurnStopping(payload, runtime) {
       answer
     });
   }
-  const decision = isRecord(gate.decision) ? gate.decision : {};
+  const decision = isRecord2(gate.decision) ? gate.decision : {};
   const rawVerdict = typeof decision.verdict === "string" ? decision.verdict : gate.verdict;
   const verdict = rawVerdict === "PASS" || rawVerdict === "FAILED" || rawVerdict === "UNKNOWN" ? rawVerdict : null;
-  const feedback = isRecord(decision.feedback) ? {
+  const feedback = isRecord2(decision.feedback) ? {
     summary: typeof decision.feedback.summary === "string" ? decision.feedback.summary : "",
     missing_conditions: Array.isArray(decision.feedback.missing_conditions) ? decision.feedback.missing_conditions : []
   } : null;
@@ -1302,7 +1852,7 @@ function isRootAgent(ctx, agent) {
   return true;
 }
 function parseWorkbenchOverviewRequest(raw) {
-  if (!isRecord(raw)) return { ok: false, message: "request body must be a JSON object" };
+  if (!isRecord2(raw)) return { ok: false, message: "request body must be a JSON object" };
   const allowedKeys = /* @__PURE__ */ new Set(["range", "status", "project", "search", "limit"]);
   for (const key of Object.keys(raw)) {
     if (!allowedKeys.has(key)) return { ok: false, message: `unknown field: ${key}` };
@@ -1363,15 +1913,15 @@ function workbenchErrorResponse(status, code, message) {
 }
 function isAssayProjectRoot(root) {
   try {
-    if (!statSync(root).isDirectory()) return false;
+    if (!statSync2(root).isDirectory()) return false;
   } catch {
     return false;
   }
-  return existsSync(path.join(root, ".assay", "assay.db")) || existsSync(path.join(root, "assay.config.json"));
+  return existsSync2(path2.join(root, ".assay", "assay.db")) || existsSync2(path2.join(root, "assay.config.json"));
 }
 function workspacePathFrom(item) {
   if (typeof item === "string") return item.trim().length > 0 ? item : null;
-  if (!isRecord(item)) return null;
+  if (!isRecord2(item)) return null;
   for (const key of ["path", "project_root", "projectRoot", "root", "cwd", "workspacePath", "workspace"]) {
     const value = item[key];
     if (typeof value === "string" && value.trim().length > 0) return value;
@@ -1390,7 +1940,7 @@ async function discoverWorkbenchProjects(options) {
   if (typeof options.workspaceRegistry === "function") {
     try {
       const list = await options.workspaceRegistry();
-      const items = Array.isArray(list) ? list : isRecord(list) && Array.isArray(list.workspaces) ? list.workspaces : isRecord(list) && Array.isArray(list.items) ? list.items : [];
+      const items = Array.isArray(list) ? list : isRecord2(list) && Array.isArray(list.workspaces) ? list.workspaces : isRecord2(list) && Array.isArray(list.items) ? list.items : [];
       for (const item of items) {
         const workspacePath = workspacePathFrom(item);
         if (workspacePath !== null) candidates.push(workspacePath);
@@ -1405,12 +1955,12 @@ async function discoverWorkbenchProjects(options) {
     if (discovered.length >= WORKBENCH_MAX_PROJECTS) break;
     const trimmed = candidate.trim();
     if (trimmed.length === 0) continue;
-    const root = path.resolve(trimmed);
+    const root = path2.resolve(trimmed);
     const key = projectRootKey(root);
     if (seen.has(key)) continue;
     seen.add(key);
     if (!isAssayProjectRoot(root)) continue;
-    discovered.push({ root, name: path.basename(root) || root });
+    discovered.push({ root, name: path2.basename(root) || root });
   }
   return discovered;
 }
@@ -1429,7 +1979,7 @@ function projectFingerprint(root) {
   ];
   return files.map((rel) => {
     try {
-      const stat = statSync(path.join(root, ...rel.split("/")));
+      const stat = statSync2(path2.join(root, ...rel.split("/")));
       return `${rel}:${stat.mtimeMs}:${stat.size}`;
     } catch {
       return `${rel}:-`;
@@ -1437,9 +1987,9 @@ function projectFingerprint(root) {
   }).join("|");
 }
 function resolveProjectQueryConfig(projectRoot, options) {
-  const configFile = path.join(projectRoot, ".assay", "deepseek-harness.json");
+  const configFile = path2.join(projectRoot, ".assay", "deepseek-harness.json");
   let config = null;
-  if (existsSync(configFile)) {
+  if (existsSync2(configFile)) {
     config = loadDshConfig(projectRoot, configFile, options.runtime.logger);
     if (config === null) throw new Error("invalid .assay/deepseek-harness.json");
   } else if (options.fallbackConfig) {
@@ -1455,7 +2005,7 @@ function resolveProjectQueryConfig(projectRoot, options) {
   };
 }
 function parseCliWorkbenchPayload(raw) {
-  if (!isRecord(raw) || !isRecord(raw.overview) || !Array.isArray(raw.records)) return null;
+  if (!isRecord2(raw) || !isRecord2(raw.overview) || !Array.isArray(raw.records)) return null;
   return raw;
 }
 async function queryWorkbenchProject(project, query, options, cache) {
@@ -1524,7 +2074,20 @@ async function queryWorkbenchProject(project, query, options, cache) {
       data: null
     };
   }
-  const payload = parseCliWorkbenchPayload(parseLastJsonLine(result.stdout));
+  const parsedPayload = parseLastJsonLine(result.stdout);
+  if (isRecord2(parsedPayload) && !isProtocolCompatible(parsedPayload)) {
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: {
+        code: "PROTOCOL_INCOMPATIBLE",
+        message: `workbench query protocol ${String(parsedPayload.protocol_version ?? "<none>")} is incompatible with host bridge ${HOST_PROTOCOL_VERSION}`
+      },
+      data: null
+    };
+  }
+  const payload = parseCliWorkbenchPayload(parsedPayload);
   if (payload === null) {
     return {
       root: project.root,
@@ -1603,10 +2166,10 @@ function mergeWorkbenchPayloads(outcomes, query, generatedAt) {
     byStatus.FAILED += itemFailed;
     byStatus.UNKNOWN += itemUnknown;
     sessions += safeCount(overview.sessions);
-    if (isRecord(overview.by_kind)) {
+    if (isRecord2(overview.by_kind)) {
       for (const kind of WORKBENCH_KINDS) {
         const stats = overview.by_kind[kind];
-        if (!isRecord(stats)) continue;
+        if (!isRecord2(stats)) continue;
         byKind[kind].total += safeCount(stats.total);
         byKind[kind].pass += safeCount(stats.pass);
         byKind[kind].failed += safeCount(stats.failed);
@@ -1615,7 +2178,7 @@ function mergeWorkbenchPayloads(outcomes, query, generatedAt) {
     }
     if (Array.isArray(overview.daily)) {
       for (const bucket of overview.daily) {
-        if (!isRecord(bucket) || typeof bucket.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(bucket.date)) {
+        if (!isRecord2(bucket) || typeof bucket.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(bucket.date)) {
           continue;
         }
         const current = dailyMap.get(bucket.date) ?? { date: bucket.date, total: 0, pass: 0, failed: 0, unknown: 0 };
@@ -1641,11 +2204,11 @@ function mergeWorkbenchPayloads(outcomes, query, generatedAt) {
       ];
     }
     for (const entry of projectEntries) {
-      if (!isRecord(entry)) continue;
+      if (!isRecord2(entry)) continue;
       const rawRoot = typeof entry.project_root === "string" && entry.project_root.trim().length > 0 ? entry.project_root.trim() : outcome.root;
-      const root = path.resolve(rawRoot);
+      const root = path2.resolve(rawRoot);
       const key = projectRootKey(root);
-      const name2 = typeof entry.name === "string" && entry.name.trim().length > 0 ? entry.name.trim() : path.basename(root) || root;
+      const name2 = typeof entry.name === "string" && entry.name.trim().length > 0 ? entry.name.trim() : path2.basename(root) || root;
       const current = projectMap.get(key) ?? { project_root: root, name: name2, total: 0, pass: 0, failed: 0, unknown: 0, pass_rate: null };
       current.total += safeCount(entry.total);
       current.pass += safeCount(entry.pass);
@@ -1656,7 +2219,7 @@ function mergeWorkbenchPayloads(outcomes, query, generatedAt) {
     }
     if (Array.isArray(overview.failure_reasons)) {
       for (const reason of overview.failure_reasons) {
-        if (!isRecord(reason) || typeof reason.key !== "string" || reason.key.length === 0) continue;
+        if (!isRecord2(reason) || typeof reason.key !== "string" || reason.key.length === 0) continue;
         const count = safeCount(reason.count);
         if (count === 0) continue;
         reasonCounts.set(reason.key, (reasonCounts.get(reason.key) ?? 0) + count);
@@ -1670,7 +2233,7 @@ function mergeWorkbenchPayloads(outcomes, query, generatedAt) {
       }
     }
     for (const record of outcome.data.records) {
-      if (isRecord(record)) records.push(record);
+      if (isRecord2(record)) records.push(record);
     }
   }
   const dates = [...dailyMap.keys()].sort();
@@ -1828,7 +2391,7 @@ function registerHostPostRoute(ctx, routePath, handler, runtime, label) {
     ctx.inject(["connection"], (scoped) => {
       try {
         const connection = scoped.get?.("connection");
-        if (!isRecord(connection) || !isRecord(connection.fetch)) return;
+        if (!isRecord2(connection) || !isRecord2(connection.fetch)) return;
         const fetchService = connection.fetch;
         if (typeof fetchService.register !== "function") return;
         if (typeof scoped.effect !== "function") return;
@@ -1860,9 +2423,9 @@ function registerAssaySettingsHostRoute(ctx, handler, runtime) {
 }
 function resolveApplyFallbackConfig(explicitConfigPath, runtime) {
   if (!explicitConfigPath) return null;
-  const absolute = path.resolve(explicitConfigPath);
-  const parent = path.dirname(absolute);
-  const cwd = path.basename(parent) === ".assay" ? path.dirname(parent) : parent;
+  const absolute = path2.resolve(explicitConfigPath);
+  const parent = path2.dirname(absolute);
+  const cwd = path2.basename(parent) === ".assay" ? path2.dirname(parent) : parent;
   return loadDshConfig(cwd, absolute, runtime.logger);
 }
 function apply(ctx, config = {}) {
@@ -1872,9 +2435,27 @@ function apply(ctx, config = {}) {
     ...config.workbench_dir === void 0 ? {} : { workbenchDir: config.workbench_dir },
     ...config.dsh_home === void 0 ? {} : { dshHome: config.dsh_home }
   });
+  const getHostService = (serviceName) => {
+    try {
+      if (typeof ctx.get === "function") {
+        const service = ctx.get(serviceName);
+        if (service !== void 0 && service !== null) return service;
+      }
+      return ctx[serviceName];
+    } catch {
+      return safeInvoke(() => ctx[serviceName], void 0);
+    }
+  };
   const runtime = createNodeRuntime({
     ...explicitConfigPath === void 0 ? {} : { explicitConfigPath },
-    workbenchDir
+    workbenchDir,
+    getLlm: () => getHostService("llm"),
+    getModelController: () => getHostService("modelController"),
+    getModelSelection: () => {
+      const service = getHostService("agentDefaultModel");
+      return isRecord2(service) && typeof service.currentSelection === "function" ? service.currentSelection() : null;
+    },
+    ...config.judge_timeout_ms === void 0 ? {} : { judgeTimeoutMs: config.judge_timeout_ms }
   });
   const fallbackConfig = resolveApplyFallbackConfig(explicitConfigPath, runtime);
   const projectRoot = config.project_root ?? fallbackConfig?.project_root ?? null;
@@ -1886,7 +2467,7 @@ function apply(ctx, config = {}) {
     workspaceRegistry: () => {
       try {
         const registry = ctx.get?.("workspaceRegistry");
-        if (isRecord(registry) && typeof registry.list === "function") {
+        if (isRecord2(registry) && typeof registry.list === "function") {
           return registry.list.call(registry);
         }
       } catch (error) {
@@ -1931,6 +2512,7 @@ export {
   ADAPTER_VERSION,
   HOST,
   apply,
+  buildJudgeModelCatalog,
   completionRequestIdFor,
   createAssaySettingsHandler,
   createCompletionEvent,
@@ -1947,6 +2529,7 @@ export {
   loadDshConfig,
   loadExternalJudgeSettings,
   name,
+  normalizeModelSelection,
   parseWorkbenchOverviewRequest,
   probeExternalJudge,
   readExternalJudgeSettings,
@@ -1955,7 +2538,10 @@ export {
   registerWorkbenchHostRoute,
   resetAnswerGateSkipCache,
   resolveConfigPath,
+  resolveDshAssayCli,
   resolveWorkbenchDir,
+  runAnswerGate,
+  runDshJudgeForRequest,
   writeExternalJudgeSettings,
   writeWorkbenchProjectRegistry
 };

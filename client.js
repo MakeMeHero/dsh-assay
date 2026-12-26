@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
     var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
     var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-    // packages/adapters/deepseek-harness/src/client/index.tsx
+    // ../adapters/deepseek-harness/src/client/index.tsx
     var index_exports = {};
     __export(index_exports, {
       AssayWorkbenchIcon: () => WorkbenchIcon,
@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
     });
     module.exports = __toCommonJS(index_exports);
 
-    // packages/adapters/deepseek-harness/src/client/helpers.ts
+    // ../adapters/deepseek-harness/src/client/helpers.ts
     var WORKBENCH_RANGES = ["today", "7d", "30d", "all"];
     var WORKBENCH_KINDS = ["pack", "answer", "gate_fault", "conflict", "refused"];
     var WORKBENCH_ENDPOINT = "api/assay-workbench/overview";
@@ -541,7 +541,7 @@ window.__ModuleLoader__.load({
       return body;
     }
 
-    // packages/adapters/deepseek-harness/src/client/jump.ts
+    // ../adapters/deepseek-harness/src/client/jump.ts
     var TOAST_DURATION = {
       info: 3500,
       success: 3200,
@@ -896,7 +896,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // packages/adapters/deepseek-harness/src/client/locales.ts
+    // ../adapters/deepseek-harness/src/client/locales.ts
     var NS = "assay.workbench";
     var zh = {
       panel: "符验工作台",
@@ -1106,37 +1106,41 @@ window.__ModuleLoader__.load({
       "records.noProjectsHint": "在项目根目录运行 assay host setup --host deepseek-harness --write，然后执行 dsh --patch .assay/deepseek-harness.patch.yml。",
       "records.loadingAria": "正在加载验证记录",
       "settings.title": "其他模型符验",
-      "settings.description": "配置是否使用外部 OpenAI 兼容模型执行回答符验；保存时会校验接口连通性。",
+      "settings.description": "配置是否使用 DSH 模型列表中的模型执行回答符验；可选模型与 DSH 同步，保存时会校验模型连通性。",
       "settings.toggleLabel": "是否其他模型符验",
-      "settings.toggleOnHint": "开启后，回答符验会调用下方配置的外部模型。",
-      "settings.toggleOffHint": "关闭后，回答符验使用 DeepSeek Harness 宿主评审，不调用外部模型。",
-      "settings.urlLabel": "URL",
-      "settings.urlPlaceholder": "https://api.openai.com/v1",
-      "settings.urlHint": "OpenAI 兼容接口的 Base URL（通常以 /v1 结尾）。",
-      "settings.apiKeyLabel": "API Key",
-      "settings.apiKeyPlaceholder": "请输入 API Key",
-      "settings.apiKeySavedPlaceholder": "已保存，留空保持不变",
-      "settings.apiKeyHint": "API Key 仅保存在本机插件配置中，不会回显。",
-      "settings.apiKeySavedHint": "API Key 已保存；留空将沿用已保存的值。",
-      "settings.apiKeyShow": "明文显示 API Key",
-      "settings.apiKeyHide": "隐藏 API Key",
-      "settings.modelLabel": "模型名",
-      "settings.modelPlaceholder": "例如 gpt-4o-mini 或 deepseek-chat",
+      "settings.toggleOnHint": "开启后，回答符验会调用下方选择的 DSH 模型（不影响 DSH 全局默认模型）。",
+      "settings.toggleOffHint": "关闭后，不自动调用 DSH 模型进行符验，沿用原有宿主评审流程。",
+      "settings.modelLabel": "符验模型（可选模型与 DSH 同步）",
+      "settings.modelDefault": "跟随 DSH 默认模型（{model}）",
+      "settings.defaultModelUnset": "未配置",
+      "settings.modelsLoading": "正在读取 DSH 可选模型列表…",
+      "settings.modelsRefreshing": "刷新中…",
+      "settings.modelsRefresh": "刷新模型列表",
+      "settings.modelsRefreshed": "模型列表已刷新（共 {count} 个可选模型）",
+      "settings.modelHint": "共 {count} 个可选模型，来自 DSH {groups} 个提供方分组。模型调用复用 DSH 已配置的凭据，插件不保存额外 API Key。",
+      "settings.effectiveModel": "当前生效模型：{model}",
+      "settings.savedNotInCatalog": "已保存但当前不在可选列表：{model}",
+      "settings.catalogError": "模型目录读取异常：{detail}",
+      "settings.providerFailures": "部分提供方读取失败：{detail}",
+      "settings.noModelsHint": "当前未读取到可选模型，请确认 DSH 已配置模型提供方后刷新。",
+      "settings.effortLabel": "推理强度（可选）",
+      "settings.effortDefault": "模型默认推理强度",
       "settings.save": "保存",
-      "settings.saving": "校验连通性并保存中…",
+      "settings.saving": "校验模型并保存中…",
       "settings.savingOff": "保存中…",
       "settings.saved": "设置已保存。",
-      "settings.savedWithConnectivity": "连通性校验通过，设置已保存（{detail}）。",
+      "settings.savedWithConnectivity": "模型连通性校验通过，设置已保存（{detail}）。",
       "settings.loading": "正在读取设置…",
       "settings.loadError": "设置加载失败",
       "settings.retry": "重试",
       "settings.error.load": "设置加载失败",
-      "settings.error.invalidUrl": "URL 必须是有效的 http(s) 地址，且不能包含用户名或密码。",
-      "settings.error.missingModel": "请填写模型名。",
-      "settings.error.missingApiKey": "请填写 API Key。",
-      "settings.error.invalidApiKey": "API Key 格式无效。",
+      "settings.error.loadModels": "读取模型列表失败：{detail}",
+      "settings.error.missingModel": "请选择符验模型，或先在 DSH 设置中配置默认模型。",
+      "settings.error.modelNotFound": "所选模型不在 DSH 当前可选模型列表中，请刷新列表后重新选择。",
+      "settings.error.catalogUnavailable": "暂时无法读取 DSH 可选模型列表：{detail}",
       "settings.error.invalidRequest": "设置参数无效，请检查后重试。",
-      "settings.error.connectivity": "连通性校验失败：{detail}",
+      "settings.error.invalidRequestDetail": "设置参数无效：{detail}",
+      "settings.error.connectivity": "模型连通性校验失败：{detail}",
       "settings.error.saveFailed": "保存失败：{detail}",
       "error.title": "工作台加载失败",
       "error.desc": "无法读取验证记录，请确认 Assay 已正确安装并重试。",
@@ -1364,37 +1368,41 @@ window.__ModuleLoader__.load({
       "records.noProjectsHint": "In the project root run assay host setup --host deepseek-harness --write, then launch with dsh --patch .assay/deepseek-harness.patch.yml.",
       "records.loadingAria": "Loading verification records",
       "settings.title": "External model verification",
-      "settings.description": "Choose whether answer verification uses an external OpenAI-compatible model. Connectivity is checked when you save.",
+      "settings.description": "Choose whether answer verification uses a model from the DSH model catalog. Choices sync with DSH and connectivity is checked when you save.",
       "settings.toggleLabel": "Use another model for verification",
-      "settings.toggleOnHint": "When on, answer verification calls the external model configured below.",
-      "settings.toggleOffHint": "When off, answer verification uses the DeepSeek Harness host judge and does not call an external model.",
-      "settings.urlLabel": "URL",
-      "settings.urlPlaceholder": "https://api.openai.com/v1",
-      "settings.urlHint": "OpenAI-compatible base URL (usually ends with /v1).",
-      "settings.apiKeyLabel": "API Key",
-      "settings.apiKeyPlaceholder": "Enter API key",
-      "settings.apiKeySavedPlaceholder": "Saved — leave blank to keep",
-      "settings.apiKeyHint": "The API key is stored in local plugin settings and is never echoed back.",
-      "settings.apiKeySavedHint": "An API key is saved; leave blank to reuse it.",
-      "settings.apiKeyShow": "Show API key in plain text",
-      "settings.apiKeyHide": "Hide API key",
-      "settings.modelLabel": "Model",
-      "settings.modelPlaceholder": "e.g. gpt-4o-mini or deepseek-chat",
+      "settings.toggleOnHint": "When on, answer verification calls the DSH model selected below without changing the global DSH default.",
+      "settings.toggleOffHint": "When off, automatic DSH model judging is disabled and the existing host review flow is kept.",
+      "settings.modelLabel": "Verification model (synced with DSH)",
+      "settings.modelDefault": "Follow DSH default model ({model})",
+      "settings.defaultModelUnset": "not configured",
+      "settings.modelsLoading": "Loading DSH model catalog…",
+      "settings.modelsRefreshing": "Refreshing…",
+      "settings.modelsRefresh": "Refresh models",
+      "settings.modelsRefreshed": "Model list refreshed ({count} models available).",
+      "settings.modelHint": "{count} available models across {groups} DSH provider groups. Calls reuse DSH credentials; the plugin never stores an extra API key.",
+      "settings.effectiveModel": "Effective model: {model}",
+      "settings.savedNotInCatalog": "Saved model is currently not in the catalog: {model}",
+      "settings.catalogError": "Model catalog error: {detail}",
+      "settings.providerFailures": "Some providers failed to load: {detail}",
+      "settings.noModelsHint": "No models were loaded. Configure a provider in DSH and refresh the list.",
+      "settings.effortLabel": "Reasoning effort (optional)",
+      "settings.effortDefault": "Model default effort",
       "settings.save": "Save",
-      "settings.saving": "Checking connectivity and saving…",
+      "settings.saving": "Checking model and saving…",
       "settings.savingOff": "Saving…",
       "settings.saved": "Settings saved.",
-      "settings.savedWithConnectivity": "Connectivity check passed and settings were saved ({detail}).",
+      "settings.savedWithConnectivity": "Model connectivity check passed and settings were saved ({detail}).",
       "settings.loading": "Loading settings…",
       "settings.loadError": "Could not load settings",
       "settings.retry": "Retry",
       "settings.error.load": "Could not load settings",
-      "settings.error.invalidUrl": "Enter a valid http(s) URL without embedded credentials.",
-      "settings.error.missingModel": "Enter a model name.",
-      "settings.error.missingApiKey": "Enter an API key.",
-      "settings.error.invalidApiKey": "The API key format is invalid.",
+      "settings.error.loadModels": "Could not load model list: {detail}",
+      "settings.error.missingModel": "Select a model or configure a DSH default model first.",
+      "settings.error.modelNotFound": "The selected model is no longer in the DSH catalog. Refresh and pick another.",
+      "settings.error.catalogUnavailable": "The DSH model catalog is temporarily unavailable: {detail}",
       "settings.error.invalidRequest": "Invalid settings. Check the values and retry.",
-      "settings.error.connectivity": "Connectivity check failed: {detail}",
+      "settings.error.invalidRequestDetail": "Invalid settings: {detail}",
+      "settings.error.connectivity": "Model connectivity check failed: {detail}",
       "settings.error.saveFailed": "Could not save: {detail}",
       "error.title": "Could not load the workbench",
       "error.desc": "Verification records could not be read. Confirm Assay is installed correctly and retry.",
@@ -1427,10 +1435,10 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // packages/adapters/deepseek-harness/src/client/Overlay.tsx
+    // ../adapters/deepseek-harness/src/client/Overlay.tsx
     var import_react = require("react");
 
-    // packages/adapters/deepseek-harness/src/client/icons.tsx
+    // ../adapters/deepseek-harness/src/client/icons.tsx
     var import_jsx_runtime = require("react/jsx-runtime");
     function baseProps({ size = 16, className }) {
       return {
@@ -1562,7 +1570,7 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { ...baseProps(props), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3.5 12h4l2.2-6 4.2 12 2.3-6h4.3" }) });
     }
 
-    // packages/adapters/deepseek-harness/src/client/Overlay.tsx
+    // ../adapters/deepseek-harness/src/client/Overlay.tsx
     var import_jsx_runtime2 = require("react/jsx-runtime");
     function ToneIcon({ tone }) {
       if (tone === "success") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(IconCheckCircle, { size: 17 });
@@ -1613,10 +1621,10 @@ window.__ModuleLoader__.load({
       );
     }
 
-    // packages/adapters/deepseek-harness/src/client/SettingsPage.tsx
+    // ../adapters/deepseek-harness/src/client/SettingsPage.tsx
     var import_react2 = require("react");
 
-    // packages/adapters/deepseek-harness/src/client/settings-helpers.ts
+    // ../adapters/deepseek-harness/src/client/settings-helpers.ts
     var ASSAY_SETTINGS_ENDPOINT = "api/assay-settings";
     var FALLBACK_T = createFallbackTranslate(zh);
     function isRecord2(value) {
@@ -1643,13 +1651,60 @@ window.__ModuleLoader__.load({
       if (error instanceof Error && error.message.length > 0) return error.message;
       return fallback;
     }
+    function normalizeModelSelectionValue(value) {
+      if (!isRecord2(value)) return null;
+      const provider = typeof value.provider === "string" ? value.provider.trim() : "";
+      const model = typeof value.model === "string" ? value.model.trim() : "";
+      if (provider.length === 0 || model.length === 0) return null;
+      const out = { provider, model };
+      if (typeof value.reasoningEffort === "string" && value.reasoningEffort.trim().length > 0) {
+        out.reasoningEffort = value.reasoningEffort.trim();
+      }
+      return out;
+    }
+    function normalizeReasoningValue(value) {
+      if (!isRecord2(value) || !Array.isArray(value.efforts)) return null;
+      const efforts = value.efforts.filter((item) => isRecord2(item) && typeof item.id === "string" && item.id.length > 0).map((item) => ({
+        id: item.id,
+        name: typeof item.name === "string" && item.name.length > 0 ? item.name : item.id
+      }));
+      if (efforts.length === 0) return null;
+      return { efforts, defaultEffort: typeof value.defaultEffort === "string" ? value.defaultEffort : "" };
+    }
+    function normalizeGroups(value) {
+      if (!Array.isArray(value)) return [];
+      const groups = [];
+      for (const entry of value) {
+        if (!isRecord2(entry) || typeof entry.id !== "string" || entry.id.length === 0) continue;
+        const models = (Array.isArray(entry.models) ? entry.models : []).filter((m) => isRecord2(m) && typeof m.id === "string" && m.id.length > 0).map((m) => ({
+          id: m.id,
+          name: typeof m.name === "string" && m.name.length > 0 ? m.name : m.id,
+          description: typeof m.description === "string" ? m.description : "",
+          reasoning: normalizeReasoningValue(m.reasoning)
+        }));
+        if (models.length > 0) {
+          groups.push({
+            id: entry.id,
+            name: typeof entry.name === "string" && entry.name.length > 0 ? entry.name : entry.id,
+            models
+          });
+        }
+      }
+      return groups;
+    }
     function normalizeView(value) {
       if (!isRecord2(value)) throw new AssaySettingsRequestError("invalid-response", "invalid settings response");
       return {
         useExternalJudge: value.useExternalJudge === true,
-        baseUrl: typeof value.baseUrl === "string" ? value.baseUrl : "",
-        model: typeof value.model === "string" ? value.model : "",
-        apiKeyConfigured: value.apiKeyConfigured === true
+        selection: normalizeModelSelectionValue(value.selection),
+        defaultSelection: normalizeModelSelectionValue(value.defaultSelection),
+        groups: normalizeGroups(value.groups),
+        failures: Array.isArray(value.failures) ? value.failures.filter(isRecord2).map((item) => ({
+          id: typeof item.id === "string" ? item.id : "",
+          name: typeof item.name === "string" ? item.name : "",
+          message: typeof item.message === "string" ? item.message : ""
+        })) : [],
+        catalogError: typeof value.catalogError === "string" ? value.catalogError : ""
       };
     }
     async function postSettings(body, signal) {
@@ -1691,22 +1746,40 @@ window.__ModuleLoader__.load({
       } : void 0;
       return { value, ...connectivity === void 0 ? {} : { connectivity } };
     }
-    function validateSettingsForm(input, apiKeyConfigured) {
-      if (!input.useExternalJudge) return { ok: true };
-      const baseUrl = input.baseUrl.trim();
-      let validUrl = baseUrl.length > 0;
-      if (validUrl) {
-        try {
-          const url = new URL(baseUrl);
-          validUrl = (url.protocol === "http:" || url.protocol === "https:") && url.username.length === 0 && url.password.length === 0;
-        } catch {
-          validUrl = false;
+    function encodeModelVal(provider, model) {
+      return JSON.stringify([provider, model]);
+    }
+    function decodeModelVal(value) {
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed) && parsed.length === 2 && typeof parsed[0] === "string" && typeof parsed[1] === "string" && parsed[0].length > 0 && parsed[1].length > 0) {
+          return { provider: parsed[0], model: parsed[1] };
         }
+      } catch {
       }
-      if (!validUrl) return { ok: false, code: "invalid-url", message: "URL must be a valid http(s) URL without credentials" };
-      if (input.model.trim().length === 0) return { ok: false, code: "missing-model", message: "model is required" };
-      if (input.apiKey.trim().length === 0 && !apiKeyConfigured) {
-        return { ok: false, code: "missing-api-key", message: "API key is required" };
+      return null;
+    }
+    function findCatalogModel(groups, provider, model) {
+      for (const group of groups) {
+        if (group.id !== provider) continue;
+        const found = group.models.find((item) => item.id === model);
+        if (found !== void 0) return found;
+      }
+      return null;
+    }
+    function formatModelOption(model) {
+      return model.name && model.name !== model.id ? `${model.name}（${model.id}）` : model.id;
+    }
+    function formatSelectionText(sel, groups) {
+      if (sel === null) return "";
+      const base = `${sel.provider}/${sel.model}`;
+      const found = findCatalogModel(groups, sel.provider, sel.model);
+      return found !== null && found.name && found.name !== found.id ? `${base} · ${found.name}` : base;
+    }
+    function validateSettingsForm(input) {
+      if (!input.useExternalJudge) return { ok: true };
+      if (input.selection !== null && normalizeModelSelectionValue(input.selection) === null) {
+        return { ok: false, code: "invalid-request", message: "invalid selection" };
       }
       return { ok: true };
     }
@@ -1714,16 +1787,14 @@ window.__ModuleLoader__.load({
       const code = typeof error?.code === "string" ? error.code : "";
       const detail = typeof error?.message === "string" && error.message.trim().length > 0 ? error.message.trim() : void 0;
       switch (code) {
-        case "invalid-url":
-          return t("settings.error.invalidUrl");
         case "missing-model":
           return t("settings.error.missingModel");
-        case "missing-api-key":
-          return t("settings.error.missingApiKey");
-        case "invalid-api-key":
-          return t("settings.error.invalidApiKey");
+        case "model-not-found":
+          return t("settings.error.modelNotFound");
+        case "catalog-unavailable":
+          return t("settings.error.catalogUnavailable", { detail: detail ?? t("error.unknown") });
         case "invalid-request":
-          return t("settings.error.invalidRequest");
+          return detail === void 0 ? t("settings.error.invalidRequest") : t("settings.error.invalidRequestDetail", { detail });
         case "connectivity-failed":
           return t("settings.error.connectivity", { detail: detail ?? t("error.unknown") });
         case "save-failed":
@@ -1736,7 +1807,7 @@ window.__ModuleLoader__.load({
       return errorMessageOf(error, fallback);
     }
 
-    // packages/adapters/deepseek-harness/src/client/SettingsPage.tsx
+    // ../adapters/deepseek-harness/src/client/SettingsPage.tsx
     var import_jsx_runtime3 = require("react/jsx-runtime");
     var FALLBACK_T2 = createFallbackTranslate(zh);
     function isAbortError(error) {
@@ -1744,57 +1815,83 @@ window.__ModuleLoader__.load({
       const record = error;
       return record.name === "AbortError" || record.code === "ABORT_ERR";
     }
+    function catalogFromView(view) {
+      return {
+        groups: view.groups,
+        defaultSelection: view.defaultSelection,
+        failures: view.failures,
+        catalogError: view.catalogError
+      };
+    }
     function AssaySettingsPage(props) {
       const t = props.t ?? FALLBACK_T2;
       const [status, setStatus] = (0, import_react2.useState)("loading");
       const [loadError, setLoadError] = (0, import_react2.useState)("");
       const [reloadToken, setReloadToken] = (0, import_react2.useState)(0);
       const [useExternalJudge, setUseExternalJudge] = (0, import_react2.useState)(false);
-      const [baseUrl, setBaseUrl] = (0, import_react2.useState)("");
-      const [model, setModel] = (0, import_react2.useState)("");
-      const [apiKey, setApiKey] = (0, import_react2.useState)("");
-      const [apiKeyConfigured, setApiKeyConfigured] = (0, import_react2.useState)(false);
-      const [showApiKey, setShowApiKey] = (0, import_react2.useState)(false);
+      const [selection, setSelection] = (0, import_react2.useState)(null);
+      const [catalog, setCatalog] = (0, import_react2.useState)({
+        groups: [],
+        defaultSelection: null,
+        failures: [],
+        catalogError: ""
+      });
+      const [catalogLoading, setCatalogLoading] = (0, import_react2.useState)(false);
       const [saving, setSaving] = (0, import_react2.useState)(false);
       const [feedback, setFeedback] = (0, import_react2.useState)(null);
+      const mountedRef = (0, import_react2.useRef)(true);
       const applyView = (view) => {
         setUseExternalJudge(view.useExternalJudge);
-        setBaseUrl(view.baseUrl);
-        setModel(view.model);
-        setApiKeyConfigured(view.apiKeyConfigured);
-        setApiKey("");
-        setShowApiKey(false);
+        setSelection(view.selection);
+        setCatalog(catalogFromView(view));
       };
       (0, import_react2.useEffect)(() => {
+        mountedRef.current = true;
         const controller = typeof AbortController === "function" ? new AbortController() : null;
         let cancelled = false;
         setStatus("loading");
         setLoadError("");
         fetchAssaySettings(controller?.signal).then((view) => {
-          if (cancelled) return;
+          if (cancelled || !mountedRef.current) return;
           applyView(view);
           setFeedback(null);
           setStatus("ready");
         }).catch((error) => {
-          if (cancelled || isAbortError(error)) return;
+          if (cancelled || !mountedRef.current || isAbortError(error)) return;
           setLoadError(describeSettingsError(error, t("settings.error.load")));
           setStatus("error");
         });
         return () => {
           cancelled = true;
+          mountedRef.current = false;
           controller?.abort();
         };
       }, [reloadToken]);
+      const handleRefreshModels = async () => {
+        if (saving || catalogLoading) return;
+        setCatalogLoading(true);
+        setFeedback(null);
+        try {
+          const view = await fetchAssaySettings();
+          if (!mountedRef.current) return;
+          setCatalog(catalogFromView(view));
+          const total = view.groups.reduce((sum, group) => sum + group.models.length, 0);
+          setFeedback({ kind: "success", text: t("settings.modelsRefreshed", { count: total }) });
+        } catch (error) {
+          if (!mountedRef.current) return;
+          setFeedback({
+            kind: "error",
+            text: t("settings.error.loadModels", { detail: describeSettingsError(error, t("error.unknown")) })
+          });
+        } finally {
+          if (mountedRef.current) setCatalogLoading(false);
+        }
+      };
       const handleSubmit = async (event) => {
         event.preventDefault();
         if (saving) return;
-        const input = {
-          useExternalJudge,
-          baseUrl: baseUrl.trim(),
-          apiKey: apiKey.trim(),
-          model: model.trim()
-        };
-        const validation = validateSettingsForm(input, apiKeyConfigured);
+        const input = { useExternalJudge, selection };
+        const validation = validateSettingsForm(input);
         if (!validation.ok) {
           setFeedback({ kind: "error", text: formatSettingsError(validation, t) });
           return;
@@ -1803,6 +1900,7 @@ window.__ModuleLoader__.load({
         setFeedback(null);
         try {
           const result = await saveAssaySettings(input);
+          if (!mountedRef.current) return;
           applyView(result.value);
           const detail = result.connectivity?.detail;
           setFeedback({
@@ -1810,6 +1908,7 @@ window.__ModuleLoader__.load({
             text: result.value.useExternalJudge && detail !== void 0 ? t("settings.savedWithConnectivity", { detail }) : t("settings.saved")
           });
         } catch (error) {
+          if (!mountedRef.current) return;
           if (error instanceof AssaySettingsRequestError) {
             setFeedback({ kind: "error", text: formatSettingsError({ code: error.code, message: error.message }, t) });
           } else {
@@ -1822,7 +1921,7 @@ window.__ModuleLoader__.load({
             });
           }
         } finally {
-          setSaving(false);
+          if (mountedRef.current) setSaving(false);
         }
       };
       if (status === "loading") {
@@ -1845,6 +1944,34 @@ window.__ModuleLoader__.load({
           )
         ] }) });
       }
+      const groups = catalog.groups;
+      const selectionKey = selection !== null ? encodeModelVal(selection.provider, selection.model) : "";
+      const defText = catalog.defaultSelection !== null ? formatSelectionText(catalog.defaultSelection, groups) : t("settings.defaultModelUnset");
+      const effective = selection ?? catalog.defaultSelection;
+      const selectedModelEntry = selection !== null ? findCatalogModel(groups, selection.provider, selection.model) : null;
+      const efforts = selectedModelEntry !== null && selectedModelEntry.reasoning !== null ? selectedModelEntry.reasoning.efforts : [];
+      const defaultEffort = selectedModelEntry !== null && selectedModelEntry.reasoning !== null ? selectedModelEntry.reasoning.defaultEffort : "";
+      const totalModels = groups.reduce((sum, group) => sum + group.models.length, 0);
+      const modelOptions = [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: t("settings.modelDefault", { model: defText }) }, "__default__"),
+        ...groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          "optgroup",
+          {
+            label: group.name !== group.id ? `${group.name} · ${group.id}` : group.name,
+            children: group.models.map((m) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: encodeModelVal(group.id, m.id), children: formatModelOption(m) }, `${group.id}:${m.id}`))
+          },
+          group.id
+        ))
+      ];
+      if (selection !== null && selectedModelEntry === null) {
+        modelOptions.push(
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: selectionKey, children: t("settings.savedNotInCatalog", { model: `${selection.provider}/${selection.model}` }) }, "__saved_missing__")
+        );
+      }
+      const effortOptions = [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: defaultEffort ? `${t("settings.effortDefault")}（${defaultEffort}）` : t("settings.effortDefault") }, "__effort_default__"),
+        ...efforts.map((eff) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: eff.id, children: eff.name !== eff.id ? `${eff.name}（${eff.id}）` : eff.name }, eff.id))
+      ];
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { className: "assay-settings-root", "data-assay-settings": "ready", onSubmit: handleSubmit, noValidate: true, children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "assay-settings-header", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { className: "assay-settings-title", children: t("settings.title") }),
@@ -1865,7 +1992,6 @@ window.__ModuleLoader__.load({
               className: `assay-settings-switch${useExternalJudge ? " is-on" : ""}`,
               disabled: saving,
               onClick: () => {
-                if (useExternalJudge) setShowApiKey(false);
                 setUseExternalJudge(!useExternalJudge);
                 setFeedback(null);
               },
@@ -1874,103 +2000,66 @@ window.__ModuleLoader__.load({
           )
         ] }),
         useExternalJudge ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "assay-settings-fields", "data-assay-settings-fields": "1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "assay-settings-field", htmlFor: "assay-settings-url", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-label", children: t("settings.urlLabel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              "input",
-              {
-                id: "assay-settings-url",
-                className: "assay-settings-input",
-                type: "url",
-                value: baseUrl,
-                placeholder: t("settings.urlPlaceholder"),
-                autoComplete: "off",
-                spellCheck: false,
-                disabled: saving,
-                onChange: (event) => {
-                  setBaseUrl(event.target.value);
-                  setFeedback(null);
-                }
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-hint", children: t("settings.urlHint") })
-          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "assay-settings-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { className: "assay-settings-label", htmlFor: "assay-settings-api-key", children: t("settings.apiKeyLabel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "assay-settings-input-wrap", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "input",
-                {
-                  id: "assay-settings-api-key",
-                  className: "assay-settings-input",
-                  type: showApiKey ? "text" : "password",
-                  value: apiKey,
-                  placeholder: apiKeyConfigured ? t("settings.apiKeySavedPlaceholder") : t("settings.apiKeyPlaceholder"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                  disabled: saving,
-                  onChange: (event) => {
-                    setApiKey(event.target.value);
-                    setFeedback(null);
-                  }
-                }
-              ),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "assay-settings-model-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { htmlFor: "assay-settings-model", className: "assay-settings-label", children: t("settings.modelLabel") }),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                 "button",
                 {
                   type: "button",
-                  className: "assay-settings-eye",
-                  "aria-label": showApiKey ? t("settings.apiKeyHide") : t("settings.apiKeyShow"),
-                  "aria-pressed": showApiKey,
-                  title: showApiKey ? t("settings.apiKeyHide") : t("settings.apiKeyShow"),
-                  disabled: saving,
-                  onClick: () => setShowApiKey((value) => !value),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    "svg",
-                    {
-                      viewBox: "0 0 24 24",
-                      width: "16",
-                      height: "16",
-                      fill: "none",
-                      stroke: "currentColor",
-                      strokeWidth: "1.8",
-                      strokeLinecap: "round",
-                      strokeLinejoin: "round",
-                      "aria-hidden": "true",
-                      children: showApiKey ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("line", { x1: "1", y1: "1", x2: "23", y2: "23" })
-                      ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "12", cy: "12", r: "3" })
-                      ] })
-                    }
-                  )
+                  className: "assay-settings-refresh",
+                  disabled: saving || catalogLoading,
+                  onClick: handleRefreshModels,
+                  children: catalogLoading ? t("settings.modelsRefreshing") : t("settings.modelsRefresh")
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-hint", children: apiKeyConfigured ? t("settings.apiKeySavedHint") : t("settings.apiKeyHint") })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "assay-settings-field", htmlFor: "assay-settings-model", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-label", children: t("settings.modelLabel") }),
+            catalogLoading && groups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-hint", role: "status", children: t("settings.modelsLoading") }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              "input",
+              "select",
               {
                 id: "assay-settings-model",
-                className: "assay-settings-input",
-                type: "text",
-                value: model,
-                placeholder: t("settings.modelPlaceholder"),
-                autoComplete: "off",
-                spellCheck: false,
-                disabled: saving,
+                className: "assay-settings-input assay-settings-select",
+                value: selectionKey,
+                disabled: saving || catalogLoading,
                 onChange: (event) => {
-                  setModel(event.target.value);
+                  const value = String(event.target.value ?? "");
+                  setSelection(value ? decodeModelVal(value) : null);
                   setFeedback(null);
-                }
+                },
+                children: modelOptions
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-hint", children: t("settings.modelHint", { count: totalModels, groups: groups.length }) }),
+            effective !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "assay-settings-effective", children: t("settings.effectiveModel", { model: formatSelectionText(effective, groups) }) }) : null,
+            !catalogLoading && groups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "assay-settings-warn", role: "status", children: t("settings.noModelsHint") }) : null,
+            catalog.catalogError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "assay-settings-warn", role: "alert", children: t("settings.catalogError", { detail: catalog.catalogError }) }) : null,
+            catalog.failures.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "assay-settings-warn", children: t("settings.providerFailures", {
+              detail: catalog.failures.slice(0, 3).map((f) => `${f.name || f.id} (${f.message})`).join("; ")
+            }) }) : null
+          ] }),
+          selection !== null && efforts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "assay-settings-field", htmlFor: "assay-settings-effort", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "assay-settings-label", children: t("settings.effortLabel") }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              "select",
+              {
+                id: "assay-settings-effort",
+                className: "assay-settings-input assay-settings-select",
+                value: selection.reasoningEffort ?? "",
+                disabled: saving || catalogLoading,
+                onChange: (event) => {
+                  const effort = String(event.target.value ?? "").trim();
+                  setSelection((prev) => prev === null ? null : {
+                    provider: prev.provider,
+                    model: prev.model,
+                    ...effort ? { reasoningEffort: effort } : {}
+                  });
+                  setFeedback(null);
+                },
+                children: effortOptions
               }
             )
-          ] })
+          ] }) : null
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "assay-settings-actions", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", className: "assay-settings-save", disabled: saving, children: saving ? useExternalJudge ? t("settings.saving") : t("settings.savingOff") : t("settings.save") }),
@@ -1986,7 +2075,7 @@ window.__ModuleLoader__.load({
       ] });
     }
 
-    // packages/adapters/deepseek-harness/src/client/styles.ts
+    // ../adapters/deepseek-harness/src/client/styles.ts
     var WORKBENCH_STYLE_ID = "assay-workbench-style";
     var WORKBENCH_CSS = `
     .assay-wb-root {
@@ -3352,6 +3441,7 @@ window.__ModuleLoader__.load({
       --assay-pass-bg: var(--dsw-alias-state-success-tertiary, rgba(34, 160, 107, 0.14));
       --assay-fail: var(--dsw-alias-state-error-primary, #d64545);
       --assay-fail-bg: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d64545) 12%, transparent);
+      --assay-warn: var(--dsw-alias-state-warn-label, #b7791f);
       --assay-text: var(--dsw-alias-label-primary, #1f2329);
       --assay-text-2: var(--dsw-alias-label-secondary, #4e5969);
       --assay-text-3: var(--dsw-alias-label-tertiary, #86909c);
@@ -3463,30 +3553,26 @@ window.__ModuleLoader__.load({
       box-shadow: 0 0 0 3px var(--assay-accent-bg);
     }
     .assay-settings-input:disabled { opacity: 0.65; cursor: default; }
-    .assay-settings-input-wrap { position: relative; width: 100%; min-width: 0; }
-    .assay-settings-input-wrap .assay-settings-input { padding-right: 40px; }
-    .assay-settings-eye {
-      position: absolute;
-      top: 50%;
-      right: 4px;
-      transform: translateY(-50%);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
+    .assay-settings-select { cursor: pointer; padding-right: 28px; }
+    .assay-settings-model-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .assay-settings-refresh {
+      appearance: none;
       height: 28px;
-      padding: 0;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--assay-text-3);
+      padding: 0 10px;
+      border: 1px solid var(--assay-border);
+      border-radius: 7px;
+      background: var(--assay-card);
+      color: var(--assay-text-2);
+      font-size: 12px;
+      line-height: 26px;
       cursor: pointer;
-      transition: color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.15s ease, color 0.15s ease;
     }
-    .assay-settings-eye svg { display: block; pointer-events: none; }
-    .assay-settings-eye:hover:not(:disabled) { color: var(--assay-text); background: var(--assay-card); }
-    .assay-settings-eye:focus-visible { outline: 2px solid var(--assay-accent); outline-offset: 1px; }
-    .assay-settings-eye:disabled { opacity: 0.5; cursor: default; }
+    .assay-settings-refresh:hover:not(:disabled) { border-color: var(--assay-border-strong); color: var(--assay-text); }
+    .assay-settings-refresh:disabled { opacity: 0.6; cursor: default; }
+    .assay-settings-refresh:focus-visible { outline: 2px solid var(--assay-accent); outline-offset: 1px; }
+    .assay-settings-effective { font-size: 12px; line-height: 18px; color: var(--assay-text-2); overflow-wrap: anywhere; }
+    .assay-settings-warn { font-size: 12px; line-height: 18px; color: var(--assay-warn); overflow-wrap: anywhere; }
     .assay-settings-hint { font-size: 11.5px; line-height: 17px; color: var(--assay-text-3); }
     .assay-settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .assay-settings-save,
@@ -3571,10 +3657,10 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // packages/adapters/deepseek-harness/src/client/WorkbenchPage.tsx
+    // ../adapters/deepseek-harness/src/client/WorkbenchPage.tsx
     var import_react3 = require("react");
 
-    // packages/adapters/deepseek-harness/src/client/failure-reasons.ts
+    // ../adapters/deepseek-harness/src/client/failure-reasons.ts
     var EXACT_COPY_IDS = {
       "check-answer-satisfaction": "answerSatisfaction",
       "c-answer-satisfies": "answerSatisfaction",
@@ -3641,7 +3727,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // packages/adapters/deepseek-harness/src/client/WorkbenchPage.tsx
+    // ../adapters/deepseek-harness/src/client/WorkbenchPage.tsx
     var import_jsx_runtime4 = require("react/jsx-runtime");
     var FALLBACK_T3 = createFallbackTranslate(zh);
     function isRecord3(value) {
@@ -4865,7 +4951,7 @@ window.__ModuleLoader__.load({
       ] });
     }
 
-    // packages/adapters/deepseek-harness/src/client/index.tsx
+    // ../adapters/deepseek-harness/src/client/index.tsx
     var import_jsx_runtime5 = require("react/jsx-runtime");
     var PANEL_ID = "assay-workbench";
     var FALLBACK_T4 = createFallbackTranslate(zh);
