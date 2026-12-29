@@ -1843,6 +1843,10 @@ async function handleTurnStopping(payload, runtime) {
 }
 function isRootAgent(ctx, agent) {
   try {
+    const subagents = ctx.get?.("subagents");
+    if (subagents && typeof subagents.rootOf === "function") {
+      return subagents.rootOf(agent) === agent;
+    }
     const agents = ctx.get?.("agents");
     if (agents && typeof agents.rootOf === "function") {
       return agents.rootOf(agent) === agent;
