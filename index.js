@@ -345,8 +345,14 @@ var HOST = "deepseek-harness";
 var ADAPTER_VERSION = "0.1.0";
 var ADAPTER_NAME = "@assay/adapter-deepseek-harness";
 var DEFAULT_TIMEOUT_SECONDS = 120;
-var DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS = 20;
+var DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS = 60;
 var ANSWER_GATE_SKIP_CACHE_TTL_MS = 5 * 60 * 1e3;
+var DETERMINISTIC_ANSWER_SKIP_CODES = /* @__PURE__ */ new Set([
+  "CONFIG_NOT_FOUND",
+  "INVALID_CONFIG",
+  "WORKSPACE_INVALID",
+  "WORKSPACE_OUTSIDE_ROOTS"
+]);
 var MAX_FEEDBACK_CHARS = 6e3;
 var WORKBENCH_ROUTE_PATH = "/api/assay-workbench/overview";
 var ASSAY_SETTINGS_ROUTE_PATH = "/api/assay-settings";
@@ -1384,19 +1390,20 @@ async function invokeAnswerVerifyCli(runtime, config, payload, timeoutMs) {
       { timeoutMs }
     );
   } catch (error) {
-    return { ok: false, code: "CLI_UNAVAILABLE", reason: describeError(error), cachedSkip: true };
+    return { ok: false, code: "CLI_UNAVAILABLE", reason: describeError(error), cachedSkip: false };
   }
   if (result.error) {
     const code = /timeout/i.test(result.error) ? "CLI_TIMEOUT" : "CLI_UNAVAILABLE";
-    return { ok: false, code, reason: result.error, cachedSkip: true };
+    return { ok: false, code, reason: result.error, cachedSkip: false };
   }
   if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
     const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    const deterministic = /unknown command|not recognized|command not found|ENOENT|no such file/i.test(detail);
     return {
       ok: false,
       code: "CLI_UNAVAILABLE",
       reason: detail.length > 0 ? detail : `answer verification exited with code ${String(result.code)}`,
-      cachedSkip: true
+      cachedSkip: deterministic
     };
   }
   const parsed = parseLastJsonLine(result.stdout);
@@ -1406,7 +1413,7 @@ async function invokeAnswerVerifyCli(runtime, config, payload, timeoutMs) {
       ok: false,
       code: "CLI_UNAVAILABLE",
       reason: detail.length > 0 ? detail : "answer verification produced no JSON",
-      cachedSkip: true
+      cachedSkip: false
     };
   }
   if (!isProtocolCompatible(parsed)) {
@@ -1420,7 +1427,7 @@ async function invokeAnswerVerifyCli(runtime, config, payload, timeoutMs) {
   if (typeof parsed.status === "string" && parsed.status.toUpperCase() === "SKIPPED") {
     const code = typeof parsed.code === "string" && parsed.code.length > 0 ? parsed.code : "SKIPPED";
     const reason = typeof parsed.reason === "string" && parsed.reason.length > 0 ? parsed.reason : code;
-    return { ok: false, code, reason, cachedSkip: true };
+    return { ok: false, code, reason, cachedSkip: DETERMINISTIC_ANSWER_SKIP_CODES.has(code) };
   }
   return { ok: true, parsed };
 }

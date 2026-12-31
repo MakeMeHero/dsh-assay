@@ -949,8 +949,8 @@ window.__ModuleLoader__.load({
       "charts.projectsMore": "另有 {count} 个项目未在图表中显示",
       "charts.projectsRowMeta": "{total} 次 · 通过率 {rate}",
       "charts.projectsRowTitle": "{name}\n共 {total} 次 · 通过 {pass} · 失败 {failed} · 未知 {unknown} · 通过率 {rate}",
-      "charts.reasonsTitle": "失败原因 Top",
-      "charts.reasonsMeta": "按失败记录聚合",
+      "charts.reasonsTitle": "未通过原因 Top",
+      "charts.reasonsMeta": "含失败与未知记录",
       "reason.answerSatisfactionTitle": "回答内容未达标",
       "reason.answerSatisfactionDetail": "没答全、没答对或证据不足",
       "reason.answerReferencesTitle": "引用校验未通过",
@@ -978,11 +978,11 @@ window.__ModuleLoader__.load({
       "reason.answerPayloadTitle": "缺少回答内容",
       "reason.answerPayloadDetail": "未提供待验证的回答文本",
       "reason.judgeConfigTitle": "评审未配置",
-      "reason.judgeConfigDetail": "未配置评审模型或密钥",
+      "reason.judgeConfigDetail": "未配置评审模型或凭据",
       "reason.judgeTimeoutTitle": "评审超时",
       "reason.judgeTimeoutDetail": "评审模型未在限时内响应",
       "reason.judgeServiceTitle": "评审服务异常",
-      "reason.judgeServiceDetail": "评审网络或接口请求失败",
+      "reason.judgeServiceDetail": "评审模型的网络或接口请求失败",
       "reason.judgeOutputTitle": "评审结果无效",
       "reason.judgeOutputDetail": "评审返回格式或内容不可用",
       "reason.judgeUnknownTitle": "评审无法确认",
@@ -1001,9 +1001,9 @@ window.__ModuleLoader__.load({
       "reason.evidenceMissingDetail": "缺少足够证据支撑结论",
       "reason.providerMissingTitle": "验证器不可用",
       "reason.providerMissingDetail": "未找到对应的检查组件",
-      "reason.dbConnectTitle": "数据库连不上",
+      "reason.dbConnectTitle": "数据库连接失败",
       "reason.dbConnectDetail": "无法连接目标数据库",
-      "reason.dbCredentialTitle": "缺数据库密码",
+      "reason.dbCredentialTitle": "缺少数据库凭据",
       "reason.dbCredentialDetail": "未配置数据库凭据",
       "reason.customCheckTitle": "检查项未通过",
       "reason.customCheckDetail": "具体条件未满足，查看详情",
@@ -1020,7 +1020,7 @@ window.__ModuleLoader__.load({
       "charts.heatmapCell": "{date}：{total} 次（通过 {pass} · 失败 {failed} · 未知 {unknown}）",
       "charts.weekdays": "一,二,三,四,五,六,日",
       "charts.empty": "暂无数据",
-      "charts.noReasons": "暂无失败原因记录",
+      "charts.noReasons": "暂无未通过原因记录",
       "charts.noProjects": "暂无项目分布数据",
       "charts.noTrend": "所选时间范围内没有验证记录",
       "status.pass": "通过",
@@ -1030,9 +1030,8 @@ window.__ModuleLoader__.load({
       "kind.answer": "回答验证",
       "kind.gate_fault": "门禁故障",
       "kind.conflict": "门禁冲突",
-      "kind.refused": "版本拒绝",
-      "record.answerSideVerdict": "回答判定：{verdict}",
-      "record.answerSideJudge": "回答待判定",
+      "kind.refused": "版本不兼容",
+      "record.answerSideJudge": "回答未评审",
       "record.answerSideStatus": "回答状态：{status}",
       "record.modeAudit": "审计",
       "record.modeEnforce": "强制",
@@ -1066,7 +1065,7 @@ window.__ModuleLoader__.load({
       "record.metaRequestId": "完成请求 ID",
       "record.metaSessionId": "会话 ID",
       "record.metaTurn": "轮次",
-      "record.metaSeq": "轮次起始 seq",
+      "record.metaSeq": "轮次起始序号",
       "record.metaRecordId": "记录 ID",
       "record.metaHost": "宿主",
       "record.metaProject": "项目根目录",
@@ -1083,11 +1082,32 @@ window.__ModuleLoader__.load({
       "record.metaAnswerStatus": "回答状态",
       "record.sourceLedger": "台账记录",
       "record.sourceLegacy": "旧版运行",
-      "record.modeAuditValue": "审计 (audit)",
-      "record.modeEnforceValue": "强制 (enforce)",
+      "record.modeAuditValue": "审计（audit）",
+      "record.modeEnforceValue": "强制（enforce）",
       "record.enforcedYes": "是",
       "record.enforcedNo": "否",
       "record.attemptValue": "#{n}",
+      "record.hostMcpOnly": "MCP 模式",
+      "execStatus.completed": "已完成",
+      "execStatus.notRun": "未运行",
+      "execStatus.pending": "待执行",
+      "execStatus.running": "运行中",
+      "execStatus.failed": "失败",
+      "execStatus.timeout": "超时",
+      "execStatus.skipped": "已跳过",
+      "answerStatus.judgeRequired": "未评审",
+      "answerStatus.final": "已完成",
+      "answerStatus.pending": "待处理",
+      "answerStatus.running": "进行中",
+      "answerStatus.skipped": "已跳过",
+      "answerStatus.failed": "失败",
+      "answerStatus.unknown": "未知",
+      "action.allow": "放行",
+      "action.block": "阻断",
+      "action.warn": "提醒",
+      "completion.verified": "已验证",
+      "completion.failedUnverified": "失败（未验证）",
+      "completion.unknownUnverified": "未知（未验证）",
       "records.title": "验证记录",
       "records.showing": "显示 {shown} / 共 {total}",
       "records.activeFiltersAria": "当前筛选条件",
@@ -1103,11 +1123,11 @@ window.__ModuleLoader__.load({
       "records.emptyFilteredDesc": "尝试调整时间范围、状态、项目或搜索关键词。",
       "records.noProjectsTitle": "尚未发现符验项目",
       "records.noProjectsDesc": "工作台会聚合本机已接入 DeepSeek Harness 的符验项目。请确认项目已通过 assay host setup 接入，并在 DSH 会话中运行过一次验证。",
-      "records.noProjectsHint": "在项目根目录运行 assay host setup --host deepseek-harness --write，然后执行 dsh --patch .assay/deepseek-harness.patch.yml。",
+      "records.noProjectsHint": "在项目根目录运行 assay host setup --host deepseek-harness --write 接入项目，确认 DSH 已启用本插件后，在会话中运行一次验证。",
       "records.loadingAria": "正在加载验证记录",
       "settings.title": "其他模型符验",
-      "settings.description": "配置是否使用 DSH 模型列表中的模型执行回答符验；可选模型与 DSH 同步，保存时会校验模型连通性。",
-      "settings.toggleLabel": "是否其他模型符验",
+      "settings.description": "配置回答符验是否改用 DSH 模型列表中的其他模型；可选模型与 DSH 同步，保存时会校验模型连通性。",
+      "settings.toggleLabel": "启用其他模型符验",
       "settings.toggleOnHint": "开启后，回答符验会调用下方选择的 DSH 模型（不影响 DSH 全局默认模型）。",
       "settings.toggleOffHint": "关闭后，不自动调用 DSH 模型进行符验，沿用原有宿主评审流程。",
       "settings.modelLabel": "符验模型（可选模型与 DSH 同步）",
@@ -1146,6 +1166,7 @@ window.__ModuleLoader__.load({
       "error.desc": "无法读取验证记录，请确认 Assay 已正确安装并重试。",
       "error.retry": "重试",
       "error.partialTitle": "部分项目查询失败（{count}）",
+      "error.failedListTitle": "无法查询的项目（{count}）",
       "error.partialItem": "{name}：{message}（{code}）",
       "error.allFailedTitle": "所有项目查询失败",
       "error.allFailedDesc": "没有可用的项目数据。请检查项目配置与 Assay CLI 路径后重试。",
@@ -1211,8 +1232,8 @@ window.__ModuleLoader__.load({
       "charts.projectsMore": "{count} more projects are not shown in the chart",
       "charts.projectsRowMeta": "{total} runs · {rate} passed",
       "charts.projectsRowTitle": "{name}\n{total} runs · passed {pass} · failed {failed} · unknown {unknown} · pass rate {rate}",
-      "charts.reasonsTitle": "Top failure reasons",
-      "charts.reasonsMeta": "Grouped by failed runs",
+      "charts.reasonsTitle": "Top non-pass reasons",
+      "charts.reasonsMeta": "Failed and unknown runs included",
       "reason.answerSatisfactionTitle": "Answer below standard",
       "reason.answerSatisfactionDetail": "Incomplete, incorrect, or unsupported answer",
       "reason.answerReferencesTitle": "Invalid references",
@@ -1240,11 +1261,11 @@ window.__ModuleLoader__.load({
       "reason.answerPayloadTitle": "Answer missing",
       "reason.answerPayloadDetail": "No answer text supplied for verification",
       "reason.judgeConfigTitle": "Judge not configured",
-      "reason.judgeConfigDetail": "Judge model or API key not configured",
+      "reason.judgeConfigDetail": "Reviewer model or credentials not configured",
       "reason.judgeTimeoutTitle": "Judge timed out",
       "reason.judgeTimeoutDetail": "Judge model did not respond in time",
       "reason.judgeServiceTitle": "Judge service error",
-      "reason.judgeServiceDetail": "Judge network or API request failed",
+      "reason.judgeServiceDetail": "Reviewer model network or API request failed",
       "reason.judgeOutputTitle": "Invalid judge output",
       "reason.judgeOutputDetail": "Judge response format or content unusable",
       "reason.judgeUnknownTitle": "Judge uncertain",
@@ -1263,9 +1284,9 @@ window.__ModuleLoader__.load({
       "reason.evidenceMissingDetail": "Not enough evidence to support the result",
       "reason.providerMissingTitle": "Provider unavailable",
       "reason.providerMissingDetail": "Check provider not found",
-      "reason.dbConnectTitle": "Database unreachable",
+      "reason.dbConnectTitle": "Database connection failed",
       "reason.dbConnectDetail": "Could not connect to target database",
-      "reason.dbCredentialTitle": "Credentials missing",
+      "reason.dbCredentialTitle": "Database credentials missing",
       "reason.dbCredentialDetail": "Database credentials not configured",
       "reason.customCheckTitle": "Check failed",
       "reason.customCheckDetail": "Condition not met; see record details",
@@ -1282,7 +1303,7 @@ window.__ModuleLoader__.load({
       "charts.heatmapCell": "{date}: {total} runs (passed {pass} · failed {failed} · unknown {unknown})",
       "charts.weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
       "charts.empty": "No data yet",
-      "charts.noReasons": "No failure reasons recorded",
+      "charts.noReasons": "No non-pass reasons recorded",
       "charts.noProjects": "No project distribution yet",
       "charts.noTrend": "No verification records in this time range",
       "status.pass": "Passed",
@@ -1292,9 +1313,8 @@ window.__ModuleLoader__.load({
       "kind.answer": "Answer check",
       "kind.gate_fault": "Gate fault",
       "kind.conflict": "Gate conflict",
-      "kind.refused": "Version refused",
-      "record.answerSideVerdict": "Answer verdict: {verdict}",
-      "record.answerSideJudge": "Answer judge required",
+      "kind.refused": "Unsupported version",
+      "record.answerSideJudge": "Answer not reviewed",
       "record.answerSideStatus": "Answer status: {status}",
       "record.modeAudit": "Audit",
       "record.modeEnforce": "Enforce",
@@ -1350,6 +1370,27 @@ window.__ModuleLoader__.load({
       "record.enforcedYes": "Yes",
       "record.enforcedNo": "No",
       "record.attemptValue": "#{n}",
+      "record.hostMcpOnly": "MCP mode",
+      "execStatus.completed": "Completed",
+      "execStatus.notRun": "Not run",
+      "execStatus.pending": "Pending",
+      "execStatus.running": "Running",
+      "execStatus.failed": "Failed",
+      "execStatus.timeout": "Timed out",
+      "execStatus.skipped": "Skipped",
+      "answerStatus.judgeRequired": "Not reviewed",
+      "answerStatus.final": "Final",
+      "answerStatus.pending": "Pending",
+      "answerStatus.running": "Running",
+      "answerStatus.skipped": "Skipped",
+      "answerStatus.failed": "Failed",
+      "answerStatus.unknown": "Unknown",
+      "action.allow": "Allow",
+      "action.block": "Block",
+      "action.warn": "Warn",
+      "completion.verified": "Verified",
+      "completion.failedUnverified": "Failed (unverified)",
+      "completion.unknownUnverified": "Unknown (unverified)",
       "records.title": "Verification records",
       "records.showing": "Showing {shown} of {total}",
       "records.activeFiltersAria": "Active filters",
@@ -1365,10 +1406,10 @@ window.__ModuleLoader__.load({
       "records.emptyFilteredDesc": "Try adjusting the time range, status, project, or search keywords.",
       "records.noProjectsTitle": "No Assay projects discovered yet",
       "records.noProjectsDesc": "The workbench aggregates local Assay projects connected to DeepSeek Harness. Make sure the project is connected through assay host setup and has run a verification once.",
-      "records.noProjectsHint": "In the project root run assay host setup --host deepseek-harness --write, then launch with dsh --patch .assay/deepseek-harness.patch.yml.",
+      "records.noProjectsHint": "In the project root run assay host setup --host deepseek-harness --write, make sure this plugin is enabled in DSH, then run a verification once in a session.",
       "records.loadingAria": "Loading verification records",
       "settings.title": "External model verification",
-      "settings.description": "Choose whether answer verification uses a model from the DSH model catalog. Choices sync with DSH and connectivity is checked when you save.",
+      "settings.description": "Choose whether answer verification uses another model from the DSH model catalog. Choices sync with DSH and connectivity is checked when you save.",
       "settings.toggleLabel": "Use another model for verification",
       "settings.toggleOnHint": "When on, answer verification calls the DSH model selected below without changing the global DSH default.",
       "settings.toggleOffHint": "When off, automatic DSH model judging is disabled and the existing host review flow is kept.",
@@ -1408,6 +1449,7 @@ window.__ModuleLoader__.load({
       "error.desc": "Verification records could not be read. Confirm Assay is installed correctly and retry.",
       "error.retry": "Retry",
       "error.partialTitle": "Some projects failed to load ({count})",
+      "error.failedListTitle": "Projects that could not be loaded ({count})",
       "error.partialItem": "{name}: {message} ({code})",
       "error.allFailedTitle": "All projects failed to load",
       "error.allFailedDesc": "No project data is available. Check project configuration and the Assay CLI path, then retry.",
@@ -3183,6 +3225,16 @@ window.__ModuleLoader__.load({
       align-items: center;
       gap: 6px;
     }
+    .assay-wb-missing-title {
+      color: var(--assay-text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .assay-wb-missing-code {
+      color: var(--assay-text-3);
+      font-size: 11px;
+      font-weight: 400;
+    }
     .assay-wb-mono {
       font-family: var(--assay-mono);
       font-size: 11.5px;
@@ -3212,6 +3264,7 @@ window.__ModuleLoader__.load({
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
+      margin-top: 2px;
     }
     .assay-wb-evidence span {
       display: inline-block;
@@ -3727,6 +3780,105 @@ window.__ModuleLoader__.load({
       };
     }
 
+    // ../adapters/deepseek-harness/src/client/record-labels.ts
+    function executionStatusLabelOf(status, t) {
+      switch (status.trim().toUpperCase()) {
+        case "COMPLETED":
+          return t("execStatus.completed");
+        case "NOT_RUN":
+          return t("execStatus.notRun");
+        case "PENDING":
+          return t("execStatus.pending");
+        case "RUNNING":
+          return t("execStatus.running");
+        case "FAILED":
+          return t("execStatus.failed");
+        case "TIMEOUT":
+        case "TIMED_OUT":
+          return t("execStatus.timeout");
+        case "SKIPPED":
+          return t("execStatus.skipped");
+        default:
+          return status;
+      }
+    }
+    function expectationLabelOf(value, t) {
+      switch (value.trim().toUpperCase()) {
+        case "PASS":
+        case "PASSED":
+          return t("status.pass");
+        case "FAIL":
+        case "FAILED":
+          return t("status.failed");
+        case "UNKNOWN":
+          return t("status.unknown");
+        case "COMPLETED":
+          return t("execStatus.completed");
+        case "NOT_RUN":
+          return t("execStatus.notRun");
+        default:
+          return value;
+      }
+    }
+    function answerStatusLabelOf(status, t) {
+      switch (status.trim().toUpperCase()) {
+        case "JUDGE_REQUIRED":
+          return t("answerStatus.judgeRequired");
+        case "FINAL":
+          return t("answerStatus.final");
+        case "PENDING":
+          return t("answerStatus.pending");
+        case "RUNNING":
+          return t("answerStatus.running");
+        case "SKIPPED":
+          return t("answerStatus.skipped");
+        case "FAILED":
+        case "ERROR":
+          return t("answerStatus.failed");
+        case "UNKNOWN":
+          return t("answerStatus.unknown");
+        default:
+          return status;
+      }
+    }
+    function actionLabelOf(action, t) {
+      switch (action.trim().toLowerCase()) {
+        case "allow":
+          return t("action.allow");
+        case "block":
+        case "blocked":
+        case "deny":
+          return t("action.block");
+        case "warn":
+          return t("action.warn");
+        default:
+          return action;
+      }
+    }
+    function completionStatusLabelOf(status, t) {
+      switch (status.trim().toLowerCase()) {
+        case "verified":
+          return t("completion.verified");
+        case "failed_unverified":
+          return t("completion.failedUnverified");
+        case "unknown_unverified":
+          return t("completion.unknownUnverified");
+        default:
+          return status;
+      }
+    }
+    function hostLabelOf(host, t) {
+      if (host.trim().toLowerCase() === "mcp-only") return t("record.hostMcpOnly");
+      return host;
+    }
+    function conditionReasonLabelOf(reason, t) {
+      const copy = describeFailureReason(reason, t);
+      if (copy.title === t("reason.otherTitle") && copy.detail === t("reason.otherDetail")) {
+        return reason;
+      }
+      return `${copy.title}：${copy.detail}`;
+    }
+
     // ../adapters/deepseek-harness/src/client/WorkbenchPage.tsx
     var import_jsx_runtime4 = require("react/jsx-runtime");
     var FALLBACK_T3 = createFallbackTranslate(zh);
@@ -3811,14 +3963,8 @@ window.__ModuleLoader__.load({
       if (!hasAnswerField) return null;
       if (record.answer_verdict !== null) {
         const verdictClass = record.answer_verdict === "PASS" ? "assay-wb-badge-pass" : record.answer_verdict === "FAILED" ? "assay-wb-badge-failed" : "assay-wb-badge-unknown";
-        if (record.kind === "answer") {
-          return {
-            text: `${t("record.metaAnswerVerdict")}：${statusLabelOf(record.answer_verdict, t)}`,
-            className: verdictClass
-          };
-        }
         return {
-          text: t("record.answerSideVerdict", { verdict: record.answer_verdict }),
+          text: `${t("record.metaAnswerVerdict")}：${statusLabelOf(record.answer_verdict, t)}`,
           className: verdictClass
         };
       }
@@ -3830,7 +3976,7 @@ window.__ModuleLoader__.load({
       }
       if (record.answer_status !== null && record.answer_status.length > 0) {
         return {
-          text: t("record.answerSideStatus", { status: record.answer_status }),
+          text: t("record.answerSideStatus", { status: answerStatusLabelOf(record.answer_status, t) }),
           className: "assay-wb-badge-outline"
         };
       }
@@ -4207,8 +4353,7 @@ window.__ModuleLoader__.load({
             {
               className: "assay-wb-reason-row",
               "data-reason-key": reason.key,
-              title: `${copy.title}：${copy.detail}
-    ${reason.key}`,
+              title: `${copy.title}：${copy.detail}`,
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-reason-copy", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-reason-label", children: copy.title }),
@@ -4284,28 +4429,54 @@ window.__ModuleLoader__.load({
     }
     function RecordDetails({ record, t }) {
       const rows = [
-        [t("record.metaRunId"), record.run_id],
-        [t("record.metaAnswerRunId"), record.answer_run_id],
-        [t("record.metaRequestId"), record.completion_request_id],
-        [t("record.metaSessionId"), record.session_id],
-        [t("record.metaTurn"), record.turn !== null ? String(record.turn) : null],
-        [t("record.metaSeq"), record.turn_start_seq !== null ? String(record.turn_start_seq) : null],
-        [t("record.metaAnswerVerdict"), record.answer_verdict],
-        [t("record.metaAnswerStatus"), record.answer_status],
-        [t("record.metaRecordId"), record.record_id],
-        [t("record.metaHost"), record.host],
-        [t("record.metaProject"), record.project_root.length > 0 ? record.project_root : null],
-        [t("record.metaWorkspace"), record.workspace],
-        [t("record.metaTask"), record.task_id],
-        [t("record.metaPack"), record.pack_id],
-        [t("record.metaAction"), record.action],
-        [t("record.metaCompletion"), record.completion_status],
-        [t("record.metaMode"), record.mode === "enforce" ? t("record.modeEnforceValue") : t("record.modeAuditValue")],
-        [t("record.metaSource"), record.source === "legacy" ? t("record.sourceLegacy") : t("record.sourceLedger")],
-        [t("record.metaCreated"), formatFullDateTime(record.created_at)],
-        [t("record.metaQuestionDigest"), record.question_digest]
+        { label: t("record.metaRunId"), value: record.run_id },
+        { label: t("record.metaAnswerRunId"), value: record.answer_run_id },
+        { label: t("record.metaRequestId"), value: record.completion_request_id },
+        { label: t("record.metaSessionId"), value: record.session_id },
+        { label: t("record.metaTurn"), value: record.turn !== null ? String(record.turn) : null },
+        { label: t("record.metaSeq"), value: record.turn_start_seq !== null ? String(record.turn_start_seq) : null },
+        {
+          label: t("record.metaAnswerVerdict"),
+          value: record.answer_verdict !== null ? statusLabelOf(record.answer_verdict, t) : null,
+          raw: record.answer_verdict ?? void 0
+        },
+        {
+          label: t("record.metaAnswerStatus"),
+          value: record.answer_status !== null ? answerStatusLabelOf(record.answer_status, t) : null,
+          raw: record.answer_status ?? void 0
+        },
+        { label: t("record.metaRecordId"), value: record.record_id },
+        {
+          label: t("record.metaHost"),
+          value: record.host.length > 0 ? hostLabelOf(record.host, t) : null,
+          raw: record.host.length > 0 ? record.host : void 0
+        },
+        { label: t("record.metaProject"), value: record.project_root.length > 0 ? record.project_root : null },
+        { label: t("record.metaWorkspace"), value: record.workspace },
+        { label: t("record.metaTask"), value: record.task_id },
+        { label: t("record.metaPack"), value: record.pack_id },
+        {
+          label: t("record.metaAction"),
+          value: record.action !== null ? actionLabelOf(record.action, t) : null,
+          raw: record.action ?? void 0
+        },
+        {
+          label: t("record.metaCompletion"),
+          value: record.completion_status !== null ? completionStatusLabelOf(record.completion_status, t) : null,
+          raw: record.completion_status ?? void 0
+        },
+        {
+          label: t("record.metaMode"),
+          value: record.mode === "enforce" ? t("record.modeEnforceValue") : t("record.modeAuditValue")
+        },
+        {
+          label: t("record.metaSource"),
+          value: record.source === "legacy" ? t("record.sourceLegacy") : t("record.sourceLedger")
+        },
+        { label: t("record.metaCreated"), value: formatFullDateTime(record.created_at) },
+        { label: t("record.metaQuestionDigest"), value: record.question_digest }
       ];
-      const visibleRows = rows.filter((entry) => entry[1] !== null && entry[1].length > 0);
+      const visibleRows = rows.filter((row) => row.value !== null && row.value.length > 0);
       return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-details", onClick: (event) => event.stopPropagation(), children: [
         record.summary !== null && record.summary.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-details-section", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-details-section-title", children: t("record.summaryLabel") }),
@@ -4314,43 +4485,56 @@ window.__ModuleLoader__.load({
         record.missing_conditions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-details-section", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-details-section-title", children: t("record.missingTitle", { count: record.missing_conditions.length }) }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "assay-wb-missing-list", children: record.missing_conditions.map((condition, index) => {
-            const title = condition.check_id ?? condition.criterion_id ?? t("record.condition", { index: index + 1 });
+            const rawTitle = condition.check_id ?? condition.criterion_id ?? null;
+            const titleKey = rawTitle ?? t("record.condition", { index: index + 1 });
+            const titleLabel = rawTitle !== null ? describeFailureReason(rawTitle, t).title : titleKey;
             return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { className: "assay-wb-missing-item", children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-missing-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-mono", children: title }),
-                condition.execution_status !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-badge assay-wb-badge-outline", children: condition.execution_status }) : null
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-missing-title", children: titleLabel }),
+                rawTitle !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-mono assay-wb-missing-code", title: rawTitle, children: rawTitle }) : null,
+                condition.execution_status !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-badge assay-wb-badge-outline", title: condition.execution_status, children: executionStatusLabelOf(condition.execution_status, t) }) : null
               ] }),
               condition.reason !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-k", children: t("record.reason") }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-details-text", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-details-text", title: condition.reason, children: [
                   " ",
-                  condition.reason
+                  conditionReasonLabelOf(condition.reason, t)
                 ] })
               ] }) : null,
               condition.expected !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-k", children: t("record.expected") }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-details-text", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-details-text", title: condition.expected, children: [
                   " ",
-                  condition.expected
+                  expectationLabelOf(condition.expected, t)
                 ] })
               ] }) : null,
               condition.actual !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-k", children: t("record.actual") }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-details-text", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "assay-wb-details-text", title: condition.actual, children: [
                   " ",
-                  condition.actual
+                  expectationLabelOf(condition.actual, t)
                 ] })
               ] }) : null,
-              condition.evidence_refs !== void 0 && condition.evidence_refs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-evidence", children: condition.evidence_refs.map((ref, refIndex) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { title: ref, children: truncateText(ref, 120) }, `${ref}-${String(refIndex)}`)) }) : null
-            ] }, `${title}-${String(index)}`);
+              condition.evidence_refs !== void 0 && condition.evidence_refs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-k", children: t("record.evidence") }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-evidence", children: condition.evidence_refs.map((ref, refIndex) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { title: ref, children: truncateText(ref, 120) }, `${ref}-${String(refIndex)}`)) })
+              ] }) : null
+            ] }, `${titleKey}-${String(index)}`);
           }) })
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-details-section", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-details-section-title", children: t("record.metaTitle") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-details-grid", children: visibleRows.map(([label, value]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-detail-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-k", children: label }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-v", children: value })
-          ] }, label)) })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-details-grid", children: visibleRows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-detail-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-detail-k", children: row.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+              "span",
+              {
+                className: "assay-wb-detail-v",
+                title: row.raw !== void 0 && row.raw !== row.value ? row.raw : void 0,
+                children: row.value
+              }
+            )
+          ] }, row.label)) })
         ] })
       ] });
     }
@@ -4516,8 +4700,8 @@ window.__ModuleLoader__.load({
       return truncateText(head, 200);
     }
     function FailedProjectsBanner(props) {
-      const { failed, t } = props;
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Banner, { tone: "warn", title: t("error.partialTitle", { count: failed.length }), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "assay-wb-banner-list", children: failed.map((project) => {
+      const { failed, t, title } = props;
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Banner, { tone: "warn", title, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "assay-wb-banner-list", children: failed.map((project) => {
         const raw = project.error?.message ?? t("error.unknown");
         return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { title: raw, children: t("error.partialItem", {
           name: project.name,
@@ -4529,7 +4713,14 @@ window.__ModuleLoader__.load({
     function AllProjectsFailed(props) {
       const { failed, t, onRetry } = props;
       return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FailedProjectsBanner, { failed, t }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+          FailedProjectsBanner,
+          {
+            failed,
+            t,
+            title: t("error.failedListTitle", { count: failed.length })
+          }
+        ),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "assay-wb-state is-error", role: "alert", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "assay-wb-state-icon", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(IconAlertCircle, { size: 26 }) }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { className: "assay-wb-state-title", children: t("error.allFailedTitle") }),
@@ -4857,7 +5048,14 @@ window.__ModuleLoader__.load({
               children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "assay-wb-banner-text", children: error })
             }
           ) : null,
-          data !== null && failedProjects.length > 0 && !allProjectsFailed ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FailedProjectsBanner, { failed: failedProjects, t }) : null,
+          data !== null && failedProjects.length > 0 && !allProjectsFailed ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            FailedProjectsBanner,
+            {
+              failed: failedProjects,
+              t,
+              title: t("error.partialTitle", { count: failedProjects.length })
+            }
+          ) : null,
           loading && data === null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LoadingSkeleton, { t }) : error !== null && data === null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ErrorState, { message: error, t, onRetry: triggerRefresh }) : data !== null ? noProjects ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(EmptyState, { variant: "projects", t }) : allProjectsFailed ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(AllProjectsFailed, { failed: failedProjects, t, onRetry: triggerRefresh }) : emptyResult ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
             EmptyState,
             {
